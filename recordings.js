@@ -11,10 +11,70 @@
   const miniButton = mini.querySelector('button');
   const miniShuffle = document.createElement('button');
   miniShuffle.type = 'button'; miniShuffle.className = 'mini-shuffle';
-  miniShuffle.textContent = 'Shuffle';
+  miniButton.classList.add('recording-icon');
+  miniShuffle.classList.add('recording-icon');
   mini.append(miniShuffle);
   let current = 0, queue = [], shuffle = true, started = false, observer, view = null;
   let error = '', visible = false;
+  const history = [];
+  const session = navigator.mediaSession;
+  const icons = {
+    play: '<path fill="currentColor" d="M7 4.7a.8.8 0 0 1 1.2-.7l12 7.3a.8.8 0 0 1 0 1.4l-12 7.3a.8.8 0 0 1-1.2-.7z"/>',
+    pause: '<rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor"/>',
+    shuffle: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c5 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c1.8 0 3.4-1.7 5-4m4-4c1.5-2.2 2.8-4 4-4h3m-4-4 4 4-4 4"/></g>'
+  };
+  function setIcon(button, name) {
+    if (button.dataset.icon === name) return;
+    button.dataset.icon = name;
+    button.innerHTML = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">' + icons[name] + '</svg>';
+  }
+  function publishMetadata() {
+    if (!session || typeof MediaMetadata === 'undefined') return;
+    const song = library[current];
+    const type = /\.png$/i.test(song.cover) ? 'image/png' : /\.webp$/i.test(song.cover) ? 'image/webp' : 'image/jpeg';
+    try {
+      session.metadata = new MediaMetadata({
+        title: song.title, artist: 'Pouya Hosseini',
+        artwork: [{ src: song.cover, type }]
+      });
+    } catch {}
+  }
+  function syncSessionState() {
+    if (!session || !started) return;
+    try { session.playbackState = audio.paused || audio.ended ? 'paused' : 'playing'; } catch {}
+  }
+  function syncSessionPosition() {
+    if (!session || !started || typeof session.setPositionState !== 'function') return;
+    const duration = audio.duration, rate = audio.playbackRate;
+    try {
+      if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(rate) || rate <= 0) session.setPositionState();
+      else session.setPositionState({
+        duration, playbackRate: rate,
+        position: Math.min(duration, Math.max(0, audio.currentTime || 0))
+      });
+    } catch {}
+  }
+  function seekTo(position, fast = false) {
+    if (!Number.isFinite(position) || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const time = Math.max(0, Math.min(audio.duration, position));
+    if (fast && typeof audio.fastSeek === 'function') audio.fastSeek(time);
+    else audio.currentTime = time;
+    syncSessionPosition();
+  }
+  function registerMediaActions() {
+    if (!session || typeof session.setActionHandler !== 'function') return;
+    // Register separately because browsers support different subsets of actions.
+    for (const [action, handler] of Object.entries({
+      play: () => { if (audio.paused || audio.ended) play(); },
+      pause: () => audio.pause(),
+      stop: () => { audio.pause(); seekTo(0); },
+      nexttrack: () => play(nextIndex()),
+      previoustrack: previousTrack,
+      seekto: details => seekTo(details.seekTime, details.fastSeek)
+    })) {
+      try { session.setActionHandler(action, handler); } catch {}
+    }
+  }
   try { shuffle = sessionStorage.getItem('recording-shuffle') !== 'off'; } catch {}
   // Relocate once, before any playback, and never detach or change src during navigation.
   audio.removeAttribute('controls');
@@ -45,12 +105,25 @@
     if (!queue.length) refill();
     return queue.shift() ?? current;
   }
+  function previousTrack() {
+    if (history.length) {
+      const previous = history.pop();
+      if (shuffle) queue = [current, ...queue.filter(i => i !== current && i !== previous)];
+      play(previous, false, false);
+    } else if (!shuffle) {
+      play((current + library.length - 1) % library.length, false, false);
+    } else {
+      seekTo(0);
+      if (audio.paused || audio.ended) play();
+    }
+  }
   function refreshShuffle() {
     for (const button of [miniShuffle, view?.shuffle]) {
       if (!button) continue;
       button.setAttribute('aria-pressed', String(shuffle));
       button.setAttribute('aria-label', 'Shuffle ' + (shuffle ? 'on' : 'off'));
-      button.textContent = 'Shuffle ' + (shuffle ? 'on' : 'off');
+      button.title = 'Shuffle ' + (shuffle ? 'on' : 'off');
+      setIcon(button, 'shuffle');
     }
   }
   function toggleShuffle() {
@@ -59,6 +132,7 @@
     refreshShuffle();
   }
   function renderProgress() {
+    syncSessionPosition();
     if (!view) return;
     const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
     const fraction = duration ? audio.currentTime / duration : 0;
@@ -71,10 +145,12 @@
   }
   function renderPlayback() {
     const playing = !audio.paused && !audio.ended;
+    syncSessionState();
     const song = library[current];
     if (view) {
       view.state.textContent = playing ? 'Now playing' : started ? 'Paused' : 'Selected track';
-      view.play.textContent = playing ? 'Pause' : 'Play';
+      setIcon(view.play, playing ? 'pause' : 'play');
+      view.play.title = (playing ? 'Pause ' : 'Play ') + song.title;
       view.play.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + song.title);
       view.links.forEach(link => link.classList.toggle('playing', playing && link.href === song.url));
       view.message.textContent = error; view.message.hidden = !error;
@@ -85,7 +161,8 @@
     mini.querySelector('img').src = song.cover;
     mini.querySelector('strong').textContent = song.title;
     mini.querySelector('small').textContent = error ? 'Playback unavailable' : playing ? 'Now playing' : 'Paused';
-    miniButton.textContent = playing ? 'Ⅱ' : '▶';
+    setIcon(miniButton, playing ? 'pause' : 'play');
+    miniButton.title = (playing ? 'Pause ' : 'Play ') + song.title;
     miniButton.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + song.title);
     refreshShuffle();
   }
@@ -108,14 +185,19 @@
     }
     renderPlayback(); renderProgress();
   }
-  async function play(index = current, manual = false) {
+  async function play(index = current, manual = false, remember = true) {
     error = '';
+    if (remember && index !== current) history.push(current);
+    const changed = index !== current;
     if (manual) {
       // A new manual selection starts a fresh shuffle cycle.
       if (index !== current) { current = index; refill(); }
     } else current = index;
-    if (audio.src !== library[current].url) audio.src = library[current].url;
-    else if (audio.error) audio.load();
+    if (audio.src !== library[current].url) {
+      audio.src = library[current].url;
+      try { session?.setPositionState?.(); } catch {}
+    } else if (audio.error) audio.load();
+    if (changed || !started || !session?.metadata) publishMetadata();
     renderTrack();
     try { await audio.play(); }
     catch (e) {
@@ -134,7 +216,7 @@
     if (!room) { renderPlayback(); return; }
     const controls = document.createElement('div');
     controls.className = 'recording-controls';
-    controls.innerHTML = '<div class="recording-control-row"><button type="button" class="button primary recording-play">Play</button><button type="button" class="button shuffle-toggle" aria-pressed="true">Shuffle on</button></div><input class="recording-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek recording"><div class="recording-control-row"><span class="recording-time">0:00 / 0:00</span><label class="recording-volume">Volume <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label></div>';
+    controls.innerHTML = '<div class="recording-control-row"><button type="button" class="button primary recording-play recording-icon" aria-label="Play recording"></button><button type="button" class="button shuffle-toggle recording-icon" aria-label="Shuffle on" aria-pressed="true"></button></div><input class="recording-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek recording"><div class="recording-control-row"><span class="recording-time">0:00 / 0:00</span><label class="recording-volume">Volume <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label></div>';
     if (native) native.replaceWith(controls);
     else if (previous) previous.replaceWith(controls);
     else room.querySelector('#play-message').before(controls);
@@ -164,11 +246,16 @@
     renderTrack();
   }
   refill();
-  audio.addEventListener('play', () => { started = true; error = ''; renderPlayback(); });
+  registerMediaActions();
+  audio.addEventListener('play', () => {
+    started = true; error = '';
+    publishMetadata();
+    renderPlayback(); syncSessionPosition();
+  });
   audio.addEventListener('pause', renderPlayback);
   audio.addEventListener('ended', () => { if (audio.ended) play(nextIndex()); });
   audio.addEventListener('error', () => { error = 'Playback unavailable. Select another recording or try again.'; renderPlayback(); });
-  for (const name of ['timeupdate', 'durationchange', 'loadedmetadata', 'seeking']) audio.addEventListener(name, renderProgress);
+  for (const name of ['timeupdate', 'durationchange', 'loadedmetadata', 'seeking', 'seeked', 'ratechange']) audio.addEventListener(name, renderProgress);
   audio.addEventListener('volumechange', renderPlayback);
   miniButton.addEventListener('click', toggle);
   miniShuffle.addEventListener('click', toggleShuffle);
