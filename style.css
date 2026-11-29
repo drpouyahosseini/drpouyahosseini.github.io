@@ -519,3 +519,30 @@ html:has(#figure-viewer[open]) {overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:58rem){.research-grid{grid-template-columns:1fr;gap:.75rem}.method-summary-content{min-height:0;gap:.45rem}}
 @media(max-width:46rem){.method-summary-content{display:flex;min-height:0;gap:.45rem}.method-summary-content > .method-title{font-size:1.6rem;margin:.25rem 0 0}.method-summary-content > .method-action{margin-top:0;padding-top:.25rem}.method-papers{padding-inline:.85rem}.mini-player{gap:.4rem}}
 @media(max-width:28rem){.mini-player .mini-shuffle{padding:0 .35rem;min-width:40px}.mini-player img{width:36px;height:36px}}
+
+/* Compact icon-only recording controls; keep the seek bar full width on phones. */
+.recording-controls{grid-column:1/-1}
+.recording-controls .recording-control-row{flex-wrap:nowrap;gap:.7rem}
+.recording-controls .recording-icon,.mini-player .recording-icon{
+  position:relative;display:inline-grid;place-items:center;flex:none;
+  width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+  border-radius:50%;line-height:1;cursor:pointer
+}
+.recording-icon svg{display:block;width:22px;height:22px;pointer-events:none}
+.recording-controls .recording-play{width:54px;height:54px;background:#e6ebd8;border-color:#e6ebd8;color:#19362b}
+.recording-controls .recording-play:hover{background:#fbf9e9;border-color:#fbf9e9}
+.recording-controls .shuffle-toggle,.mini-player .mini-shuffle{
+  background:transparent;color:#e6ebd8;border:1px solid #9db5a8;opacity:1
+}
+.recording-controls .shuffle-toggle[aria-pressed=true],.mini-player .mini-shuffle[aria-pressed=true]{
+  background:#e6ebd8;border-color:#e6ebd8;color:#19362b
+}
+.recording-icon[aria-pressed=true]::after{
+  content:"";position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;
+  border-radius:50%;background:currentColor
+}
+.recording-icon:focus-visible{outline:2px solid #c8ecbd;outline-offset:3px}
+.recording-controls .recording-volume{flex:1;justify-content:flex-end;min-width:0}
+.recording-controls .recording-volume input{width:clamp(3rem,20vw,7rem)}
+.mini-player .recording-icon{flex-shrink:0}
+@media (forced-colors:active){.recording-icon[aria-pressed=true]{outline:2px solid Highlight}}

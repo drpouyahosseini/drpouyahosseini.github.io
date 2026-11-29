@@ -57,9 +57,9 @@ test('Reverie retains the existing audio and displays its new artwork', async ({
     await page.evaluate(()=>{HTMLMediaElement.prototype.play=()=>Promise.resolve();});
     await track.click();
     await expect(page.locator('#current-track')).toHaveText('Reverie');
-    await expect(page.locator('#track-cover')).toHaveAttribute('src','reverie-cover.png');
+    await expect(page.locator('#track-cover')).toHaveAttribute('src', /reverie-cover\.png$/);
     await expect.poll(()=>page.locator('#track-cover').evaluate(el=>el.complete&&el.naturalWidth===2048&&el.naturalHeight===2048)).toBe(true);
-    await expect(page.locator('#player')).toHaveAttribute('src', /delangiz\.mp3$/);
+    await expect(page.locator('#persistent-recording-audio')).toHaveAttribute('src', /delangiz\.mp3$/);
   }
 });
 
@@ -132,10 +132,10 @@ test('simple recording list and direct track selection preserve audio assets', a
   await expect(page.getByRole('button',{name:'Previous track',exact:true})).toHaveCount(0);
   await page.locator('#delangiz').click();
   await expect(page.locator('#current-track')).toHaveText('Reverie');
-  await expect(page.locator('#player')).toHaveAttribute('src', /delangiz\.mp3$/);
+  await expect(page.locator('#persistent-recording-audio')).toHaveAttribute('src', /delangiz\.mp3$/);
   await page.locator('.track[href="esfahan-waltz.mp3"]').click();
   await expect(page.locator('#current-track')).toHaveText('Esfahan Waltz');
-  await expect(page.locator('#player')).toHaveAttribute('src', /esfahan-waltz\.mp3$/);
+  await expect(page.locator('#persistent-recording-audio')).toHaveAttribute('src', /esfahan-waltz\.mp3$/);
 });
 test('structured portfolio metadata contains all 17 recordings and three apps', async ({page}) => {
   await page.goto('/');
@@ -168,4 +168,58 @@ test('mobile introduction omits decorative dash and redundant XPS link', async (
     await expect(page.locator('#about a[href="research.html#xps-expertise"]')).toHaveCount(0);
     await expect(page.locator('#about .links a')).toHaveCount(3);
   }
+});
+
+
+test('native media session and icon-only controls stay synchronized', async ({page}) => {
+  await page.addInitScript(() => {
+    const handlers = {};
+    const session = {metadata:null, playbackState:'none', position:null,
+      setActionHandler(action, handler) { handlers[action] = handler; },
+      setPositionState(position) { this.position = position || null; }};
+    Object.defineProperty(navigator,'mediaSession',{configurable:true,value:session});
+    window.MediaMetadata = class { constructor(data) { Object.assign(this,data); } };
+    window.testMediaActions = handlers;
+    Object.defineProperty(HTMLMediaElement.prototype,'paused',{configurable:true,get(){return !this.testPlaying;}});
+    HTMLMediaElement.prototype.play = function(){this.testPlaying=true;this.dispatchEvent(new Event('play'));return Promise.resolve();};
+    HTMLMediaElement.prototype.pause = function(){this.testPlaying=false;this.dispatchEvent(new Event('pause'));};
+  });
+  await page.setViewportSize({width:320,height:900});
+  await page.goto('/music.html');
+  const controls = page.locator('.recording-controls');
+  const shuffle = controls.locator('.shuffle-toggle');
+  const play = controls.locator('.recording-play');
+  await expect(shuffle).toHaveAttribute('aria-pressed','true');
+  await expect(shuffle.locator('svg')).toHaveCount(1);
+  await expect(play.locator('svg')).toHaveCount(1);
+  await expect(play).toHaveText('');
+  await expect(shuffle).toHaveText('');
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed','false');
+  await page.locator('#delangiz').click();
+  await expect(play).toHaveAttribute('data-icon','pause');
+  expect(await page.evaluate(()=>navigator.mediaSession.metadata.title)).toBe('Reverie');
+  expect(await page.evaluate(()=>navigator.mediaSession.metadata.artist)).toBe('Pouya Hosseini');
+  expect(await page.evaluate(()=>navigator.mediaSession.metadata.artwork[0].src)).toMatch(/reverie-cover\.png$/);
+  expect(await page.evaluate(()=>navigator.mediaSession.playbackState)).toBe('playing');
+  await page.evaluate(()=>window.testMediaActions.pause());
+  await expect(play).toHaveAttribute('data-icon','play');
+  expect(await page.evaluate(()=>navigator.mediaSession.playbackState)).toBe('paused');
+  await page.evaluate(()=>window.testMediaActions.play());
+  await expect(play).toHaveAttribute('data-icon','pause');
+  await page.evaluate(()=>window.testMediaActions.nexttrack());
+  await expect(page.locator('#current-track')).toHaveText('Beautiful Autumn');
+  expect(await page.evaluate(()=>navigator.mediaSession.metadata.title)).toBe('Beautiful Autumn');
+  await page.evaluate(()=>window.testMediaActions.previoustrack());
+  await expect(page.locator('#current-track')).toHaveText('Reverie');
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>window.testMediaActions.nexttrack());
+  await expect(page.locator('#current-track')).not.toHaveText('Reverie');
+  await page.evaluate(()=>window.testMediaActions.previoustrack());
+  await expect(page.locator('#current-track')).toHaveText('Reverie');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+  const controlWidth=await controls.evaluate(el=>el.getBoundingClientRect().width);
+  const parentWidth=await controls.evaluate(el=>el.parentElement.clientWidth-parseFloat(getComputedStyle(el.parentElement).paddingLeft)-parseFloat(getComputedStyle(el.parentElement).paddingRight));
+  expect(controlWidth).toBeGreaterThan(parentWidth-3);
 });
