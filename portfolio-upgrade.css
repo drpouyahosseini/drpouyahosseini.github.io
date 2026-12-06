@@ -26,3 +26,5 @@
 @media(max-width:28rem){.directory-grid{grid-template-columns:1fr}.hero .hero-role{font-size:.76rem;letter-spacing:.07em}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.portfolio-directory,.standalone-toggle,.track-navigation,.related-projects{display:none!important}}
+
+.electrochem-project{margin:0 0 1.65rem;scroll-margin-top:6rem}.electrochem-project>img{border-radius:24%}.electrochem-project p{max-width:65ch}.electrochem-project h3{margin:.25rem 0}.electrochem-project .eyebrow{margin-top:0}
