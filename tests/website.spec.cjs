@@ -270,6 +270,8 @@ test('ElectroChem Atlas release screenshot and specialist links fit desktop and 
 });
 
 test('Persian Music Scales uses a compact responsive gallery and retains all four views', async ({page}) => {
+  // Measure settled geometry, not intermediate frames of the scroll-arrival animation.
+  await page.emulateMedia({reducedMotion:'reduce'});
   for (const width of [1440, 800, 390, 320]) {
     await page.setViewportSize({width,height:900});
     for (const url of ['/', '/projects.html']) {
@@ -279,7 +281,10 @@ test('Persian Music Scales uses a compact responsive gallery and retains all fou
       const copy=card.locator('.project-text');
       await card.scrollIntoViewIfNeeded();
       await expect(copy.getByRole('heading',{name:'Persian Music Scales'})).toBeVisible();
-      const g=await gallery.boundingBox(), c=await copy.boundingBox(), b=await card.boundingBox();
+      const {g,c,b}=await card.evaluate(el=>{
+        const rect=node=>{const {x,y,width,height}=node.getBoundingClientRect();return {x,y,width,height};};
+        return {g:rect(el.querySelector('.scale-gallery')),c:rect(el.querySelector('.project-text')),b:rect(el)};
+      });
       if(width>768){
         expect(g.width/b.width).toBeLessThan(.45);
         expect(Math.abs(g.y-c.y)).toBeLessThan(3);
