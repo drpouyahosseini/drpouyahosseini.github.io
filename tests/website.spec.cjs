@@ -223,3 +223,15 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   const parentWidth=await controls.evaluate(el=>el.parentElement.clientWidth-parseFloat(getComputedStyle(el.parentElement).paddingLeft)-parseFloat(getComputedStyle(el.parentElement).paddingRight));
   expect(controlWidth).toBeGreaterThan(parentWidth-3);
 });
+
+test('Atlas portfolio descriptions agree with December 2026 catalog snapshot', async ({page}) => {
+ for (const path of ['/index.html','/projects.html']) {
+  await page.goto(path);
+  const card=page.locator('#world-music-scales-atlas');
+  await expect(card.locator('.atlas-catalog-stat')).toContainText('413 regional tuning models');
+  await expect(card.locator('.atlas-catalog-stat')).toContainText('66 geographical entries');
+  await expect(card.locator('.atlas-catalog-stat')).toContainText('106 references');
+  await expect(card.locator('.atlas-catalog-stat')).toContainText('7 Western diatonic modes');
+  for(const path of ['lab.html','workbench.html','sources.html']) await expect(card.locator('a[href="https://worldmusicscalesatlas.github.io/'+path+'"]')).toBeVisible();
+ }
+});
