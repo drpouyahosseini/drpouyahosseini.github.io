@@ -18,3 +18,5 @@ Serve the repository root with `python3 -m http.server 8000`. Run browser tests 
 ## Rights
 
 See [LICENSE](LICENSE) and [Privacy and rights](https://drpouyahosseini.github.io/legal.html). Original material is reserved; third-party rights remain intact. This is not an official institutional website.
+
+- [Iranian History Atlas](https://persianmusicscales.github.io/iranian-history-atlas/)
