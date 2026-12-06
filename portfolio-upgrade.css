@@ -38,3 +38,17 @@
 .history-screenshot figcaption strong{font-weight:650;color:var(--ink)}
 .history-screenshot figcaption small{font-size:.77rem}
 @media(max-width:40rem){.history-screenshot-link{border-radius:.5rem}.history-screenshot figcaption{font-size:.85rem}.history-screenshot figcaption small{font-size:.72rem}}
+
+/* ElectroChem Atlas: genuine release screenshot, consistent with the portfolio. */
+.electrochem-project>img.electrochem-mark{border-radius:24%}
+.electrochem-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem .85rem;margin:.9rem 0;color:var(--body);font-size:.84rem;line-height:1.35}
+.electrochem-stats strong{display:block;color:var(--accent);font:500 1.5rem/1.1 var(--serif);font-variant-numeric:tabular-nums}
+.electrochem-preview{grid-column:1/-1;margin:.7rem 0 0;min-width:0}
+.electrochem-preview-link{display:block;border:1px solid var(--rule);border-radius:.85rem;overflow:hidden;background:#f7f8f2}
+.electrochem-preview-link img{display:block;width:100%;height:auto;aspect-ratio:1440/1000;object-fit:contain}
+.electrochem-preview-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.electrochem-preview figcaption{display:grid;gap:.3rem;margin-top:.7rem;font-size:.9rem;line-height:1.55}
+.electrochem-preview figcaption strong{font-weight:650;color:var(--ink)}
+.electrochem-quicklinks{display:flex;flex-wrap:wrap;gap:.25rem 1.15rem;margin-top:.5rem}
+.electrochem-quicklinks a{min-height:44px;display:inline-flex;align-items:center;color:var(--accent);font-size:.9rem}
+@media(max-width:40rem){.electrochem-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.electrochem-preview-link{border-radius:.5rem}.electrochem-preview figcaption{font-size:.85rem}}

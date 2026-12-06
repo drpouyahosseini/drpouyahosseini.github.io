@@ -228,7 +228,7 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   expect(controlWidth).toBeGreaterThan(parentWidth-3);
 });
 
-test('ElectroChem Atlas is linked from the independent portfolio and research pages',async({page})=>{for(const path of ['/','/projects.html','/research.html']){await page.goto(path);await expect(page.getByRole('link',{name:'Open ElectroChem Atlas ↗',exact:true})).toHaveAttribute('href','https://electrochematlas.github.io/');}await page.goto('/projects.html');await expect(page.locator('#electrochem-atlas img')).toBeVisible();await expect.poll(()=>page.locator('#electrochem-atlas img').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);});
+test('ElectroChem Atlas is linked from the independent portfolio and research pages',async({page})=>{for(const path of ['/','/projects.html','/research.html']){await page.goto(path);await expect(page.getByRole('link',{name:'Open ElectroChem Atlas ↗',exact:true})).toHaveAttribute('href','https://electrochematlas.github.io/');}await page.goto('/projects.html');await expect(page.locator('#electrochem-atlas .electrochem-mark')).toBeVisible();await expect.poll(()=>page.locator('#electrochem-atlas .electrochem-mark').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);});
 
 test('Iranian History Atlas authentic screenshot loads and fits the portfolio',async({page})=>{
   for(const width of [1440,390,320]){
@@ -246,6 +246,24 @@ test('Iranian History Atlas authentic screenshot loads and fits the portfolio',a
       await expect(figure.locator('a.history-screenshot-link')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/');
       await expect(page.locator('#iranian-history-atlas .actions a')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/');
       await expect(figure.locator('figcaption a[href$="CREDITS.md"]')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/CREDITS.md');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+    }
+  }
+});
+
+test('ElectroChem Atlas release screenshot and specialist links fit desktop and mobile',async({page})=>{
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900});
+    for(const url of ['/','/projects.html']){
+      await page.goto(url);
+      const project=page.locator('#electrochem-atlas'),figure=project.locator('.electrochem-preview'),img=figure.locator('img');
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toBeVisible();
+      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth===1440&&el.naturalHeight===1000)).toBe(true);
+      const box=await img.boundingBox();expect(Math.abs(box.width/box.height-1440/1000)).toBeLessThan(.02);
+      await expect(figure.locator('figcaption')).toContainText('v0.6');
+      await expect(figure.locator('.electrochem-preview-link')).toHaveAttribute('href','https://electrochematlas.github.io/');
+      for(const path of ['virtual-lab','materials','characterization','research'])await expect(figure.locator('a[href="https://electrochematlas.github.io/'+path+'/"]')).toHaveCount(1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     }
   }
