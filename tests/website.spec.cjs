@@ -268,3 +268,38 @@ test('ElectroChem Atlas release screenshot and specialist links fit desktop and 
     }
   }
 });
+
+test('Persian Music Scales uses a compact responsive gallery and retains all four views', async ({page}) => {
+  for (const width of [1440, 800, 390, 320]) {
+    await page.setViewportSize({width,height:900});
+    for (const url of ['/', '/projects.html']) {
+      await page.goto(url);
+      const card=page.locator('#music-projects > .project-card');
+      const gallery=card.locator('.scale-gallery');
+      const copy=card.locator('.project-text');
+      await card.scrollIntoViewIfNeeded();
+      await expect(copy.getByRole('heading',{name:'Persian Music Scales'})).toBeVisible();
+      const g=await gallery.boundingBox(), c=await copy.boundingBox(), b=await card.boundingBox();
+      if(width>768){
+        expect(g.width/b.width).toBeLessThan(.45);
+        expect(Math.abs(g.y-c.y)).toBeLessThan(3);
+        expect(c.x).toBeGreaterThanOrEqual(g.x+g.width-2);
+        expect(g.height).toBeLessThan(500);
+      }else{
+        expect(c.y).toBeGreaterThanOrEqual(g.y+g.height-2);
+      }
+      for(const [id,src] of [['shur','shur.jpeg'],['bayat-tork','bayat-tork-new.jpeg'],['scale-notes','scale-notes.jpeg'],['track-analyzer','track-analyzer-new.jpeg']]){
+        const label=gallery.locator('label[for="view-'+id+'"]');
+        await label.click();
+        await expect(gallery.locator('input:checked')).toHaveAttribute('id','view-'+id);
+        await expect(gallery.locator('img:visible')).toHaveCount(1);
+        const image=gallery.locator('img[src="'+src+'"]');
+        await expect(image).toBeVisible();
+        await expect.poll(()=>image.evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);
+        expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+      await expect(copy.locator('.actions a')).toHaveCount(4);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+    }
+  }
+});

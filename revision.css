@@ -69,3 +69,72 @@
 .xps-evidence{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--rule)}.xps-evidence h3{font-size:clamp(1.35rem,2.2vw,1.85rem)}.xps-evidence ul{padding-left:1.25rem;margin:1rem 0}.xps-evidence li+li{margin-top:.75rem}.xps-evidence a:not(.button){text-decoration:underline;text-underline-offset:.18em}
 @media(max-width:62rem){.xps-showcase{grid-template-columns:minmax(0,1fr)}.xps-art{max-width:40rem;margin-inline:auto;width:100%}}
 @media(max-width:36rem){.xps-focus{grid-template-columns:minmax(0,1fr);gap:.8rem;margin:1.25rem 0}.xps-focus>div,.xps-focus>div:first-child,.xps-focus>div:last-child{padding:.75rem 0 0;border-left:0;border-top:1px solid #c8dedb40;display:grid;grid-template-columns:30px minmax(0,1fr);gap:.15rem .65rem}.xps-focus svg{grid-row:1/3;margin:0}.xps-focus span{margin:0}.xps-actions .button{width:100%}.xps-showcase-copy h2,.xps-showcase-copy h3{font-size:clamp(1.8rem,8vw,2.6rem)}}
+
+/* Persian Music Scales: compact portrait preview beside the project details. */
+#music-projects > .project-card {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  align-items: stretch;
+}
+#music-projects .scale-gallery {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  padding: clamp(.85rem, 2vw, 1.4rem);
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-rows: 1fr repeat(4, auto) 1fr;
+  column-gap: clamp(.5rem, 1.2vw, 1rem);
+}
+#music-projects .scale-gallery img {
+  grid-area: 1 / 1 / -1 / 2;
+  width: 100%;
+  height: clamp(20rem, 33vw, 26rem);
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+  align-self: center;
+}
+#music-projects .scale-gallery label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: .55rem .25rem;
+  white-space: normal;
+}
+#music-projects .project-text {
+  min-width: 0;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+#music-projects .project-text > p { max-width: 52ch; }
+#music-projects .project-text .actions { margin-top: .5rem; }
+@media (max-width: 48rem) {
+  #music-projects > .project-card { grid-template-columns: minmax(0, 1fr); }
+  #music-projects .scale-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: .45rem;
+  }
+  #music-projects .scale-gallery img {
+    grid-area: 1 / 1 / 2 / -1;
+    width: auto;
+    max-width: 100%;
+    height: clamp(18rem, 85vw, 24rem);
+    justify-self: center;
+  }
+  #music-projects .scale-gallery label:nth-of-type(n) {
+    grid-row: 2;
+    grid-column: auto;
+    justify-content: center;
+    text-align: center;
+    padding: .4rem .1rem;
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+  }
+  #music-projects .scale-gallery label::before { display: none; }
+  #music-projects .scale-gallery input:checked + label {
+    background: #ffffff19;
+    border-radius: .35rem .35rem 0 0;
+    border-bottom-color: #e3c784;
+  }
+}
