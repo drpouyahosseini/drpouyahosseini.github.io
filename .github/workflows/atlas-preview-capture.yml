@@ -1,0 +1,46 @@
+name: Capture atlas preview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/atlas-preview-capture.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: PersianMusicScales/iranian-history-atlas
+          ref: b00efb3945878a9791ac586ca60565ee271756f3
+          persist-credentials: false
+      - run: python scripts/build.py
+      - run: pip install playwright==1.56.0
+      - name: Capture actual application
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          import base64, shutil, textwrap
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
+              page=browser.new_page(viewport={'width':1440,'height':920},device_scale_factor=1)
+              errors=[]
+              page.on('pageerror',lambda e: errors.append(str(e)))
+              page.goto(Path('dist/index.html').resolve().as_uri())
+              page.wait_for_function("document.querySelectorAll('#map [data-record]').length >= 5")
+              page.wait_for_timeout(500)
+              assert page.locator('#year').inner_text()=='500'
+              assert not errors,errors
+              shot=page.screenshot(type='jpeg',quality=78,animations='disabled')
+              Path('atlas-preview.jpg').write_bytes(shot)
+              for line in textwrap.wrap(base64.b64encode(shot).decode(),2048):
+                  print('ATLAS_SCREENSHOT_CHUNK '+line)
+              print('ATLAS_SCREENSHOT_END',len(shot))
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-preview
+          path: atlas-preview.jpg
