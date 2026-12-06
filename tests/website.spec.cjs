@@ -244,6 +244,8 @@ test('Iranian History Atlas authentic screenshot loads and fits the portfolio',a
       expect(Math.abs(box.width/box.height-1440/920)).toBeLessThan(.02);
       await expect(figure.locator('figcaption')).toContainText('500 BCE');
       await expect(figure.locator('a.history-screenshot-link')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/');
+      await expect(page.locator('#iranian-history-atlas .actions a')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/');
+      await expect(figure.locator('figcaption a[href$="CREDITS.md"]')).toHaveAttribute('href','https://iranianhistoryatlas.github.io/CREDITS.md');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     }
   }
