@@ -100,8 +100,8 @@ test('illustrated XPS showcase preserves the research identity and CV depth', as
     }
   }
   await page.goto('/');
-  await page.locator('#xps-expertise a[href="research.html#xps-publications"]').click();
-  await expect(page).toHaveURL(/research\.html#xps-publications$/);
+  await page.locator('#xps-expertise a[href="research.html#xps-expertise"]').click();
+  await expect(page).toHaveURL(/research\.html#xps-expertise$/);
   await expect(page.locator('#xps-publications')).toBeVisible();
   await page.locator('#xps-expertise a[href="cv.html#xps-expertise"]').click();
   await expect(page.locator('#xps-expertise')).toContainText('vacuum troubleshooting');
