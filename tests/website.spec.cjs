@@ -230,21 +230,21 @@ test('native media session and icon-only controls stay synchronized', async ({pa
 
 test('ElectroChem Atlas is linked from the independent portfolio and research pages',async({page})=>{for(const path of ['/','/projects.html','/research.html']){await page.goto(path);await expect(page.getByRole('link',{name:'Open ElectroChem Atlas ↗',exact:true})).toHaveAttribute('href','https://electrochematlas.github.io/');}await page.goto('/projects.html');await expect(page.locator('#electrochem-atlas img')).toBeVisible();await expect.poll(()=>page.locator('#electrochem-atlas img').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);});
 
-test('Iranian History Atlas chronology graphic is complete and responsive',async({page})=>{
+test('Iranian History Atlas authentic screenshot loads and fits the portfolio',async({page})=>{
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:900});
     for(const url of ['/','/projects.html']){
       await page.goto(url);
-      const chart=page.locator('#iranian-history-atlas .history-visual');
-      await expect(chart).toBeVisible();
-      await expect(chart.locator('.history-range')).toContainText('61,000 BCE');
-      await expect(chart.locator('.history-period')).toHaveCount(10);
-      await expect(chart.locator('.history-period').first()).toContainText('550–330 BCE');
-      await expect(chart.locator('.history-period').last()).toContainText('1979–2026 CE');
-      const within=await chart.locator('.history-track').evaluateAll(tracks=>tracks.every(track=>{const a=track.getBoundingClientRect(),b=track.firstElementChild.getBoundingClientRect();return b.width>0&&b.left>=a.left-1&&b.right<=a.right+1;}));
-      expect(within).toBe(true);
+      const figure=page.locator('#iranian-history-atlas .history-screenshot');
+      const img=figure.locator('img');
+      await img.scrollIntoViewIfNeeded();
+      await expect(img).toBeVisible();
+      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth===1440&&el.naturalHeight===920)).toBe(true);
+      const box=await img.boundingBox();
+      expect(Math.abs(box.width/box.height-1440/920)).toBeLessThan(.02);
+      await expect(figure.locator('figcaption')).toContainText('500 BCE');
+      await expect(figure.locator('a.history-screenshot-link')).toHaveAttribute('href','https://persianmusicscales.github.io/iranian-history-atlas/');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
-      await expect(page.locator('#iranian-history-atlas .actions a')).toHaveAttribute('href','https://persianmusicscales.github.io/iranian-history-atlas/');
     }
   }
 });
