@@ -137,11 +137,11 @@ test('simple recording list and direct track selection preserve audio assets', a
   await expect(page.locator('#current-track')).toHaveText('Esfahan Waltz');
   await expect(page.locator('#persistent-recording-audio')).toHaveAttribute('src', /esfahan-waltz\.mp3$/);
 });
-test('structured portfolio metadata contains all 17 recordings and three apps', async ({page}) => {
+test('structured portfolio metadata contains all 17 recordings and the registered apps', async ({page}) => {
   await page.goto('/');
   const graph=await page.locator('script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent)['@graph']);
   expect(graph.filter(x=>x['@type']==='MusicRecording')).toHaveLength(17);
-  expect(graph.filter(x=>x['@type']==='WebApplication')).toHaveLength(3);
+  expect(graph.filter(x=>x['@type']==='WebApplication')).toHaveLength(4);
   for(const path of ['/cv.html','/research.html','/publications.html','/projects.html','/music.html','/about.html','/legal.html']){
     await page.goto(path);
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content','summary_large_image');
@@ -223,3 +223,5 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   const parentWidth=await controls.evaluate(el=>el.parentElement.clientWidth-parseFloat(getComputedStyle(el.parentElement).paddingLeft)-parseFloat(getComputedStyle(el.parentElement).paddingRight));
   expect(controlWidth).toBeGreaterThan(parentWidth-3);
 });
+
+test('ElectroChem Atlas is linked from the independent portfolio and research pages',async({page})=>{for(const path of ['/','/projects.html','/research.html']){await page.goto(path);await expect(page.getByRole('link',{name:'Open ElectroChem Atlas ↗',exact:true})).toHaveAttribute('href','https://electrochematlas.github.io/');}await page.goto('/projects.html');await expect(page.locator('#electrochem-atlas img')).toBeVisible();await expect.poll(()=>page.locator('#electrochem-atlas img').evaluate(el=>el.complete&&el.naturalWidth>0)).toBe(true);});
