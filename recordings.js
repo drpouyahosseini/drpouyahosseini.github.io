@@ -13,14 +13,17 @@
   miniShuffle.type = 'button'; miniShuffle.className = 'mini-shuffle';
   miniButton.classList.add('recording-icon');
   miniShuffle.classList.add('recording-icon');
-  mini.append(miniShuffle);
-  let current = 0, queue = [], shuffle = true, started = false, observer, view = null;
+  const miniRepeat = document.createElement('button');
+  miniRepeat.type = 'button'; miniRepeat.className = 'mini-repeat recording-icon';
+  mini.append(miniShuffle, miniRepeat);
+  let current = 0, queue = [], shuffle = true, repeat = false, started = false, observer, view = null;
   let error = '', visible = false;
   const history = [];
   const session = navigator.mediaSession;
   const icons = {
     play: '<path fill="currentColor" d="M7 4.7a.8.8 0 0 1 1.2-.7l12 7.3a.8.8 0 0 1 0 1.4l-12 7.3a.8.8 0 0 1-1.2-.7z"/>',
     pause: '<rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor"/>',
+    repeat: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></g>',
     shuffle: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c5 0 8 12 13 12h3m-4-4 4 4-4 4M3 18h2c1.8 0 3.4-1.7 5-4m4-4c1.5-2.2 2.8-4 4-4h3m-4-4 4 4-4 4"/></g>'
   };
   function setIcon(button, name) {
@@ -76,6 +79,8 @@
     }
   }
   try { shuffle = sessionStorage.getItem('recording-shuffle') !== 'off'; } catch {}
+  try { repeat = sessionStorage.getItem('recording-repeat') === 'on'; } catch {}
+  audio.loop = repeat;
   // Relocate once, before any playback, and never detach or change src during navigation.
   audio.removeAttribute('controls');
   audio.hidden = true;
@@ -131,6 +136,21 @@
     try { sessionStorage.setItem('recording-shuffle', shuffle ? 'on' : 'off'); } catch {}
     refreshShuffle();
   }
+  function refreshRepeat() {
+    for (const button of [miniRepeat, view?.repeat]) {
+      if (!button) continue;
+      button.setAttribute('aria-pressed', String(repeat));
+      button.setAttribute('aria-label', 'Repeat current track');
+      button.title = 'Repeat current track ' + (repeat ? 'on' : 'off');
+      setIcon(button, 'repeat');
+    }
+  }
+  function toggleRepeat() {
+    repeat = !repeat;
+    audio.loop = repeat;
+    try { sessionStorage.setItem('recording-repeat', repeat ? 'on' : 'off'); } catch {}
+    refreshRepeat();
+  }
   function renderProgress() {
     syncSessionPosition();
     if (!view) return;
@@ -164,7 +184,7 @@
     setIcon(miniButton, playing ? 'pause' : 'play');
     miniButton.title = (playing ? 'Pause ' : 'Play ') + song.title;
     miniButton.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + song.title);
-    refreshShuffle();
+    refreshShuffle(); refreshRepeat();
   }
   function renderTrack() {
     const song = library[current];
@@ -216,11 +236,11 @@
     if (!room) { renderPlayback(); return; }
     const controls = document.createElement('div');
     controls.className = 'recording-controls';
-    controls.innerHTML = '<div class="recording-control-row"><button type="button" class="button primary recording-play recording-icon" aria-label="Play recording"></button><button type="button" class="button shuffle-toggle recording-icon" aria-label="Shuffle on" aria-pressed="true"></button></div><input class="recording-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek recording"><div class="recording-control-row"><span class="recording-time">0:00 / 0:00</span><label class="recording-volume">Volume <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label></div>';
+    controls.innerHTML = '<div class="recording-control-row"><button type="button" class="button primary recording-play recording-icon" aria-label="Play recording"></button><button type="button" class="button shuffle-toggle recording-icon" aria-label="Shuffle on" aria-pressed="true"></button><button type="button" class="button repeat-toggle recording-icon" aria-label="Repeat current track" aria-pressed="false"></button></div><input class="recording-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Seek recording"><div class="recording-control-row"><span class="recording-time">0:00 / 0:00</span><label class="recording-volume">Volume <input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label></div>';
     if (native) native.replaceWith(controls);
     else if (previous) previous.replaceWith(controls);
     else room.querySelector('#play-message').before(controls);
-    view = { controls, play: controls.querySelector('.recording-play'), shuffle: controls.querySelector('.shuffle-toggle'),
+    view = { controls, play: controls.querySelector('.recording-play'), shuffle: controls.querySelector('.shuffle-toggle'), repeat: controls.querySelector('.repeat-toggle'),
       seek: controls.querySelector('.recording-seek'), time: controls.querySelector('.recording-time'),
       volume: controls.querySelector('.recording-volume input'), links: [...room.querySelectorAll('.track')],
       state: room.querySelector('#play-state'), cover: room.querySelector('#track-cover'),
@@ -229,6 +249,7 @@
     view.volume.closest('label').hidden = !supportsVolume;
     view.play.addEventListener('click', toggle);
     view.shuffle.addEventListener('click', toggleShuffle);
+    view.repeat.addEventListener('click', toggleRepeat);
     view.seek.addEventListener('input', () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(view.seek.value); });
     view.volume.addEventListener('input', () => { audio.volume = Number(view.volume.value); });
     for (const link of view.links) link.addEventListener('click', e => {
@@ -253,12 +274,13 @@
     renderPlayback(); syncSessionPosition();
   });
   audio.addEventListener('pause', renderPlayback);
-  audio.addEventListener('ended', () => { if (audio.ended) play(nextIndex()); });
+  audio.addEventListener('ended', () => { if (audio.ended) play(repeat ? current : nextIndex()); });
   audio.addEventListener('error', () => { error = 'Playback unavailable. Select another recording or try again.'; renderPlayback(); });
   for (const name of ['timeupdate', 'durationchange', 'loadedmetadata', 'seeking', 'seeked', 'ratechange']) audio.addEventListener(name, renderProgress);
   audio.addEventListener('volumechange', renderPlayback);
   miniButton.addEventListener('click', toggle);
   miniShuffle.addEventListener('click', toggleShuffle);
+  miniRepeat.addEventListener('click', toggleRepeat);
   mini.querySelector('a').href = new URL('music.html#recordings', location.href).href;
   window.portfolioRecording = { audio, mini, mount };
   mount();
