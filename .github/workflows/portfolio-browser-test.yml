@@ -1,0 +1,30 @@
+name: Verify deployed portfolio and 404 response
+on:
+  push:
+    branches:
+      - test/portfolio-quality-browser
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check published HTML and actual HTTP status
+        run: |
+          set -eu
+          base=https://drpouyahosseini.github.io
+          for attempt in $(seq 1 10); do
+            curl -fsSL --max-time 10 "$base/?verification=6816fed-$attempt" -o /tmp/home.html || true
+            if grep -q 'pouya-hosseini-profile-roomy.webp' /tmp/home.html && grep -q 'Third-party material is credited where used' /tmp/home.html; then break; fi
+            sleep 3
+          done
+          grep -q 'pouya-hosseini-profile-roomy.webp' /tmp/home.html
+          grep -q 'Third-party material is credited where used' /tmp/home.html
+          status=$(curl -sS -L --max-time 15 -o /tmp/notfound.html -w '%{http_code}' "$base/portfolio-not-found-verification-20261208")
+          echo "Missing page HTTP status: $status"
+          test "$status" = 404
+          grep -q 'This page is not available.' /tmp/notfound.html
+          curl -fsSL --max-time 15 "$base/pouya-hosseini-profile-roomy.webp" -o /tmp/portrait.webp
+          curl -fsSL --max-time 15 "$base/reverie-cover.webp" -o /tmp/reverie.webp
+          test "$(wc -c < /tmp/reverie.webp)" -lt 200000
+          echo "PASS: live homepage, new portrait and cover, and branded HTTP 404"
