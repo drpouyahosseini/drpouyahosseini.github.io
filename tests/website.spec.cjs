@@ -38,7 +38,7 @@ test('projects and galleries', async ({page}) => {
   await page.goto('/projects.html');
   await expect(page.locator('a.world-atlas-open[href="https://worldmusicscalesatlas.github.io/"]')).toBeVisible();
   await expect(page.locator('.atlas-catalog-stat')).toContainText(/\d+\s+regional tuning models/);
-  for(const [id,src] of [['globe','atlas-current-globe.png'],['comparison','atlas-current-comparison.png'],['open-span','atlas-current-open-span.png']]){
+  for(const [id,src] of [['globe','atlas-current-globe-optimized.webp'],['comparison','atlas-current-comparison-optimized.webp'],['open-span','atlas-current-open-span-optimized.webp']]){
     await page.locator('label[for="atlas-view-'+id+'"]').click();
     const img=page.locator('img[src="'+src+'"]');
     await expect(img).toBeVisible();
@@ -53,12 +53,12 @@ test('Reverie retains the existing audio and displays its new artwork', async ({
     const track=page.locator('#delangiz');
     await expect(track).toContainText('Reverie');
     await expect(track).toHaveAttribute('href','delangiz.mp3');
-    await expect(track).toHaveAttribute('data-cover','reverie-cover.png');
+    await expect(track).toHaveAttribute('data-cover','reverie-cover.webp');
     await page.evaluate(()=>{HTMLMediaElement.prototype.play=()=>Promise.resolve();});
     await track.click();
     await expect(page.locator('#current-track')).toHaveText('Reverie');
-    await expect(page.locator('#track-cover')).toHaveAttribute('src', /reverie-cover\.png$/);
-    await expect.poll(()=>page.locator('#track-cover').evaluate(el=>el.complete&&el.naturalWidth===2048&&el.naturalHeight===2048)).toBe(true);
+    await expect(page.locator('#track-cover')).toHaveAttribute('src', /reverie-cover\.webp$/);
+    await expect.poll(()=>page.locator('#track-cover').evaluate(el=>el.complete&&el.naturalWidth===768&&el.naturalHeight===768)).toBe(true);
     await expect(page.locator('#persistent-recording-audio')).toHaveAttribute('src', /delangiz\.mp3$/);
   }
 });
@@ -94,7 +94,7 @@ test('illustrated XPS showcase preserves the research identity and CV depth', as
       const img=section.locator('.xps-art img');
       await img.scrollIntoViewIfNeeded();
       await expect(img).toBeVisible();
-      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth===683&&el.naturalHeight===566)).toBe(true);
+      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth>0&&Math.abs(el.naturalWidth/el.naturalHeight-683/566)<.015)).toBe(true);
       await expect(section.locator('figcaption')).toContainText('not experimental data');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     }
@@ -214,7 +214,7 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   await expect(play).toHaveAttribute('data-icon','pause');
   expect(await page.evaluate(()=>navigator.mediaSession.metadata.title)).toBe('Reverie');
   expect(await page.evaluate(()=>navigator.mediaSession.metadata.artist)).toBe('Pouya Hosseini');
-  expect(await page.evaluate(()=>navigator.mediaSession.metadata.artwork[0].src)).toMatch(/reverie-cover\.png$/);
+  expect(await page.evaluate(()=>navigator.mediaSession.metadata.artwork[0].src)).toMatch(/reverie-cover\.webp$/);
   expect(await page.evaluate(()=>navigator.mediaSession.playbackState)).toBe('playing');
   await page.evaluate(()=>window.testMediaActions.pause());
   await expect(play).toHaveAttribute('data-icon','play');
@@ -274,7 +274,7 @@ test('ElectroChem Atlas release screenshot and specialist links fit desktop and 
       const project=page.locator('#electrochem-atlas'),figure=project.locator('.electrochem-preview'),img=figure.locator('img');
       await img.scrollIntoViewIfNeeded();
       await expect(img).toBeVisible();
-      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth===1440&&el.naturalHeight===1000)).toBe(true);
+      await expect.poll(()=>img.evaluate(el=>el.complete&&el.naturalWidth>0&&Math.abs(el.naturalWidth/el.naturalHeight-1440/1000)<.015)).toBe(true);
       const box=await img.boundingBox();expect(Math.abs(box.width/box.height-1440/1000)).toBeLessThan(.02);
       await expect(figure.locator('figcaption')).toContainText('v0.6');
       await expect(figure.locator('.electrochem-preview-link')).toHaveAttribute('href','https://electrochematlas.github.io/');
@@ -308,7 +308,7 @@ test('Persian Music Scales uses a compact responsive gallery and retains all fou
       }else{
         expect(c.y).toBeGreaterThanOrEqual(g.y+g.height-2);
       }
-      for(const [id,src] of [['shur','shur.jpeg'],['bayat-tork','bayat-tork-new.jpeg'],['scale-notes','scale-notes.jpeg'],['track-analyzer','track-analyzer-new.jpeg']]){
+      for(const [id,src] of [['shur','shur-optimized.webp'],['bayat-tork','bayat-tork-new-optimized.webp'],['scale-notes','scale-notes-optimized.webp'],['track-analyzer','track-analyzer-new-optimized.webp']]){
         const label=gallery.locator('label[for="view-'+id+'"]');
         await label.click();
         await expect(gallery.locator('input:checked')).toHaveAttribute('id','view-'+id);
@@ -322,4 +322,54 @@ test('Persian Music Scales uses a compact responsive gallery and retains all fou
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     }
   }
+});
+
+
+test('accessible portfolio navigation, metadata, skip target, and preprint deep link', async ({page,context})=>{
+  await page.goto('/');
+  await expect(page.locator('.recording-time')).toHaveText('0:00 / 3:17');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('a.skip')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page.locator('main .hero')).toHaveCount(1);
+  await page.goto('/');
+  await page.reload();
+  const pub=page.locator('.site-nav a[href="publications.html"]');
+  for(let i=0;i<20 && !(await pub.evaluate(e=>document.activeElement===e));i++) await page.keyboard.press('Tab');
+  await expect(pub).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/publications\.html$/);
+  await expect(page.locator('main h1')).toBeFocused();
+  const metadata=()=>[...document.head.querySelectorAll('link[rel="canonical"],meta[name="description"],meta[name="robots"],meta[property^="og:"],meta[name^="twitter:"],script[type="application/ld+json"]')].map(n=>n.outerHTML).sort();
+  const direct=await context.newPage();
+  await direct.goto('/publications.html');
+  expect(await page.evaluate(metadata)).toEqual(await direct.evaluate(metadata));
+  await direct.close();
+  await page.goBack();
+  await expect(page.locator('#name')).toBeFocused();
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','940');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /profile-roomy\.webp$/);
+  await page.evaluate(()=>{const a=document.createElement('a');a.href='/research.html#controlling-confinement';a.id='test-preprint-link';a.textContent='Test deep link';document.querySelector('main').prepend(a);});
+  await page.locator('#test-preprint-link').click();
+  await expect(page.locator('#controlling-confinement')).toBeFocused();
+  await expect(page.locator('#controlling-confinement')).toBeVisible();
+  await expect(page.locator('#controlling-confinement')).toContainText('Preprint');
+});
+
+test('responsive image optimization preserves original media, artwork and contact',async({page,request})=>{
+  await page.goto('/');
+  await expect(page.locator('.hero-art .portrait img')).toHaveAttribute('src','pouya-hosseini-profile-roomy.webp');
+  const cover=await request.get('/reverie-cover.webp');
+  expect(cover.ok()).toBe(true);
+  expect((await cover.body()).byteLength).toBeLessThan(200000);
+  const xps=await request.get('/xps-approved-artwork-optimized.webp');
+  expect(xps.ok()).toBe(true);
+  expect((await xps.body()).byteLength).toBeLessThan(200000);
+  await expect(page.locator('.xps-art a')).toHaveAttribute('href','xps-approved-artwork.png');
+  await page.goto('/about.html');
+  await expect(page.locator('a[href="https://www.mpie.de/person/122577/2763397"]')).toBeVisible();
+  await page.goto('/404.html');
+  await expect(page.locator('h1')).toHaveText('This page is not available.');
+  for(const path of ['/','/research.html','/publications.html','/about.html']) await expect(page.locator('main a[href="'+path+'"]')).toBeVisible();
 });
