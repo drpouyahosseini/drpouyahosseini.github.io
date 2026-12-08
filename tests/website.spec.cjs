@@ -192,6 +192,16 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   await page.goto('/music.html');
   const controls = page.locator('.recording-controls');
   const shuffle = controls.locator('.shuffle-toggle');
+  const repeat = controls.locator('.repeat-toggle');
+  const miniRepeat = page.locator('.mini-repeat');
+  const audio = page.locator('#persistent-recording-audio');
+  await expect(repeat).toHaveAttribute('aria-pressed','false');
+  await expect(repeat.locator('svg')).toHaveCount(1);
+  await expect(repeat).toHaveText('');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-pressed','true');
+  await expect(miniRepeat).toHaveAttribute('aria-pressed','true');
+  expect(await audio.evaluate(el=>el.loop)).toBe(true);
   const play = controls.locator('.recording-play');
   await expect(shuffle).toHaveAttribute('aria-pressed','true');
   await expect(shuffle.locator('svg')).toHaveCount(1);
@@ -213,6 +223,11 @@ test('native media session and icon-only controls stay synchronized', async ({pa
   await expect(play).toHaveAttribute('data-icon','pause');
   await page.evaluate(()=>window.testMediaActions.nexttrack());
   await expect(page.locator('#current-track')).toHaveText('Beautiful Autumn');
+  expect(await audio.evaluate(el=>el.loop)).toBe(true);
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-pressed','false');
+  await expect(miniRepeat).toHaveAttribute('aria-pressed','false');
+  expect(await audio.evaluate(el=>el.loop)).toBe(false);
   expect(await page.evaluate(()=>navigator.mediaSession.metadata.title)).toBe('Beautiful Autumn');
   await page.evaluate(()=>window.testMediaActions.previoustrack());
   await expect(page.locator('#current-track')).toHaveText('Reverie');
