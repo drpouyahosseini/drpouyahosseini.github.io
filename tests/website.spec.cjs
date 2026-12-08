@@ -348,8 +348,16 @@ test('accessible portfolio navigation, metadata, skip target, and preprint deep 
   await direct.close();
   await page.goBack();
   await expect(page.locator('#name')).toBeFocused();
-  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','940');
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /profile-roomy\.webp$/);
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','800');
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content','800');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/pouya-profile\.jpg$/);
+  const profileDimensions=await page.evaluate(async()=>{
+    const image=new Image();
+    image.src='/pouya-profile.jpg';
+    await image.decode();
+    return [image.naturalWidth,image.naturalHeight];
+  });
+  expect(profileDimensions).toEqual([800,800]);
   await page.evaluate(()=>{const a=document.createElement('a');a.href='/research.html#controlling-confinement';a.id='test-preprint-link';a.textContent='Test deep link';document.querySelector('main').prepend(a);});
   await page.locator('#test-preprint-link').click();
   await expect(page.locator('#controlling-confinement')).toBeFocused();
@@ -359,7 +367,23 @@ test('accessible portfolio navigation, metadata, skip target, and preprint deep 
 
 test('responsive image optimization preserves original media, artwork and contact',async({page,request})=>{
   await page.goto('/');
-  await expect(page.locator('.hero-art .portrait img')).toHaveAttribute('src','pouya-hosseini-profile-roomy.webp');
+  const portrait=page.locator('.hero-art .portrait img');
+  await expect(portrait).toHaveAttribute('src','pouya-portrait.webp');
+  await expect(portrait).toBeVisible();
+  expect(await portrait.evaluate(async image=>{await image.decode();return [image.naturalWidth,image.naturalHeight];})).toEqual([1100,1375]);
+  const portraitResponse=await request.get('/pouya-portrait.webp');
+  expect(portraitResponse.ok()).toBe(true);
+  expect((await portraitResponse.body()).byteLength).toBeLessThan(220000);
+  for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    const box=await portrait.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.x).toBeGreaterThanOrEqual(-1);
+    expect(box.x+box.width).toBeLessThanOrEqual(viewport.width+1);
+    expect(Math.abs(box.width/box.height-0.8)).toBeLessThan(0.03);
+  }
+  await page.setViewportSize({width:1280,height:900});
   const cover=await request.get('/reverie-cover.webp');
   expect(cover.ok()).toBe(true);
   expect((await cover.body()).byteLength).toBeLessThan(200000);
