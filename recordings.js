@@ -5,7 +5,8 @@
   if (!audio || !mini) return;
   const library = [...document.querySelectorAll('.track')].map(link => ({
     url: link.href, title: link.firstElementChild.textContent.trim(),
-    cover: new URL(link.dataset.cover, location.href).href, peaks: link.dataset.peaks
+    cover: new URL(link.dataset.cover, location.href).href, peaks: link.dataset.peaks,
+    duration: (link.querySelector('small')?.textContent.trim() || '0:00').split(':').reduce((seconds, part) => seconds * 60 + (Number(part) || 0), 0)
   }));
   if (!library.length) return;
   const miniButton = mini.querySelector('button');
@@ -154,9 +155,10 @@
   function renderProgress() {
     syncSessionPosition();
     if (!view) return;
-    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const metadataReady = audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0;
+    const duration = metadataReady ? audio.duration : library[current].duration;
     const fraction = duration ? audio.currentTime / duration : 0;
-    view.seek.disabled = !duration;
+    view.seek.disabled = !metadataReady;
     view.seek.max = duration || 1;
     view.seek.value = audio.currentTime || 0;
     view.seek.setAttribute('aria-valuetext', time(audio.currentTime) + ' of ' + time(duration));

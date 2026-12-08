@@ -41,15 +41,9 @@
   }
   function applyHead(doc, url) {
     document.title = doc.title;
-    const canonical = document.querySelector('link[rel=canonical]');
-    const destinationCanonical = doc.querySelector('link[rel=canonical]');
-    if (canonical) canonical.href = destinationCanonical?.getAttribute('href') || url.origin + url.pathname;
-    for (const prop of ['description', 'og:title', 'og:description', 'og:url', 'og:image', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image']) {
-      const selector = 'meta[' + (prop.startsWith('og:') ? 'property' : 'name') + '="' + prop + '"]';
-      const next = doc.querySelector(selector);
-      const old = document.querySelector(selector);
-      if (old && next) old.content = next.content;
-    }
+    const metadata = 'link[rel="canonical"], meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]';
+    for (const old of document.head.querySelectorAll(metadata)) old.remove();
+    for (const next of doc.head.querySelectorAll(metadata)) document.head.append(document.importNode(next, true));
     // Preserve the newest shared CSS already loaded; switch page-specific styles by pathname.
     const wanted = new Map([...doc.querySelectorAll('link[rel=stylesheet]')].map(link => [stylesheetKey(link), link]));
     const active = new Map([...document.querySelectorAll('link[rel=stylesheet]')].map(link => [stylesheetKey(link), link]));
@@ -161,12 +155,14 @@
     initView();
     recording.mount();
   }
-  function position(url, restore) {
+  function position(url, restore, changedPage = false) {
     const target = openAnchor(url.hash);
     if (target) target.scrollIntoView({behavior:'instant', block:'start'});
     else window.scrollTo({top: restore ?? 0, behavior:'instant'});
-    if (target && !target.matches('a,button,input,summary')) {
-      target.setAttribute('tabindex','-1'); target.focus({preventScroll:true});
+    const focusTarget = target || (changedPage && (document.querySelector('main h1') || document.querySelector('main')));
+    if (focusTarget instanceof HTMLElement) {
+      if (!focusTarget.matches('a[href],button,input,select,textarea,summary,[tabindex]')) focusTarget.setAttribute('tabindex','-1');
+      focusTarget.focus({preventScroll:true});
     }
     updateHomeNav();
   }
@@ -189,7 +185,7 @@
         history.pushState({portfolioScroll: 0}, '', url.href);
       }
       swap(doc, url);
-      position(url, restore);
+      position(url, restore, true);
     } catch (error) {
       if (id === requestId && error.name !== 'AbortError') showError();
     }
