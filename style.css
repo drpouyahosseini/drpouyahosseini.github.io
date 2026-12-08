@@ -546,3 +546,8 @@ html:has(#figure-viewer[open]) {overflow:hidden;scrollbar-gutter:stable}
 .recording-controls .recording-volume input{width:clamp(3rem,20vw,7rem)}
 .mini-player .recording-icon{flex-shrink:0}
 @media (forced-colors:active){.recording-icon[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* Monochrome homepage portrait: preserve the full editorial composition. */
+.hero-art .portrait--editorial { aspect-ratio: 4 / 5; padding: 0; background: transparent; border-radius: .65rem; overflow: hidden; }
+.hero-art .portrait--editorial::before { content: none; }
+.hero-art .portrait--editorial img { display: block; width: 100%; height: auto; object-fit: contain; border-radius: inherit; }
