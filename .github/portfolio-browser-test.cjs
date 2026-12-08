@@ -18,6 +18,7 @@ const origin = 'http://127.0.0.1:8000';
   assert.equal(await page.locator('main .hero').count(),1);
   console.log('PASS skip link includes hero and initial track duration');
   await page.goto(origin+'/', {waitUntil:'domcontentloaded'});
+  await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('.recording-time').waitFor();
   let tabbed=false;
   for(let i=0;i<20;i++){
