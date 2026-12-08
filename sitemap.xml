@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url><loc>https://drpouyahosseini.github.io/</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-hosseini-profile-roomy.webp</image:loc></image:image></url>
-  <url><loc>https://drpouyahosseini.github.io/cv.html</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-hosseini-profile-roomy.webp</image:loc></image:image></url>
+  <url><loc>https://drpouyahosseini.github.io/</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-profile.jpg</image:loc></image:image><image:image><image:loc>https://drpouyahosseini.github.io/pouya-portrait.webp</image:loc></image:image></url>
+  <url><loc>https://drpouyahosseini.github.io/cv.html</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-profile.jpg</image:loc></image:image></url>
   <url><loc>https://drpouyahosseini.github.io/research.html</loc></url>
   <url><loc>https://drpouyahosseini.github.io/publications.html</loc></url>
   <url><loc>https://drpouyahosseini.github.io/projects.html</loc></url>
   <url><loc>https://drpouyahosseini.github.io/music.html</loc></url>
-  <url><loc>https://drpouyahosseini.github.io/about.html</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-hosseini-profile-roomy.webp</image:loc></image:image></url>
+  <url><loc>https://drpouyahosseini.github.io/about.html</loc><image:image><image:loc>https://drpouyahosseini.github.io/pouya-profile.jpg</image:loc></image:image></url>
   <url><loc>https://drpouyahosseini.github.io/legal.html</loc></url>
 </urlset>
