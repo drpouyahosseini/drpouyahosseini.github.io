@@ -1,7 +1,12 @@
 (()=>{'use strict';
+let dispose=()=>{};
+function mount(){
 const figure=document.querySelector('.hero-art .portrait--editorial');
 const fallback=figure?.querySelector('img');
-if(!figure||!fallback||!window.ResizeObserver||figure.querySelector('.lp-stage'))return;
+if(figure?.querySelector('.lp-stage'))return;
+dispose();dispose=()=>{};
+if(!figure||!fallback||!window.ResizeObserver)return;
+const lifecycle=new AbortController(), options={signal:lifecycle.signal};
 fallback.classList.add('lp-fallback');
 const stage=document.createElement('div');stage.className='lp-stage';stage.setAttribute('aria-label','Interactive portrait. Move over or tap to discover the musician underneath. Press Enter or Space to toggle the reveal.');stage.setAttribute('role','button');
 const world=document.createElement('div');world.className='lp-world lp-moving';world.setAttribute('aria-hidden','true');stage.append(world);figure.append(stage);
@@ -16,14 +21,14 @@ let reduced=motion.matches, pointer={inside:false,x:0,y:0}, tiles=[], raf=0, pre
 // Reproducible scatter, independently randomized for each circle.
 let rng=48273;function random(){rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function fit(){world.style.setProperty('--fit',Math.min(stage.clientWidth/360,stage.clientHeight/432));}new ResizeObserver(fit).observe(stage);fit();
+function fit(){world.style.setProperty('--fit',Math.min(stage.clientWidth/360,stage.clientHeight/432));}const resize=new ResizeObserver(fit);resize.observe(stage);fit();
 function paint(t){t.el.style.transform=`translate3d(${t.dx.toFixed(3)}px,${t.dy.toFixed(3)}px,0) rotate(${t.theta.toFixed(4)}rad)`;}
 for(const [x,y,n,src] of DATA){const el=new Image();el.className='lp-tile';el.alt='';el.draggable=false;el.src=src;el.style.width=el.style.height=n+'px';el.style.left=(x+PAD-n/2)+'px';el.style.top=(y+PAD-n/2)+'px';const hx=x+PAD,hy=y+PAD;
 // Distribute fragments throughout the stage, including its outer edges.
 const a=random()*Math.PI*2, r=.45+.55*Math.sqrt(random()), sx=WW/2+Math.cos(a)*r*(WW/2-15),sy=HH/2+Math.sin(a)*r*(HH/2-15);const dx=sx-hx,dy=sy-hy,theta=(random()-.5)*Math.PI*1.7;
 const t={el,x:hx,y:hy,sx:dx,sy:dy,st:theta,dx:reduced?0:dx,dy:reduced?0:dy,theta:reduced?0:theta,vx:0,vy:0,vr:0,alpha:1,delay:260+random()*780,curve:(random()-.5)*.62};paint(t);world.append(el);tiles.push(t);}
-function request(){if(!ready||raf)return;prev=0;world.classList.add('lp-moving');raf=requestAnimationFrame(frame);}
-function frame(now){raf=0;const dt=Math.min(.028,Math.max(.001,(now-(prev||now-16.7))/1000));prev=now;if(started===null)started=now;let intro=!reduced&&now-started<INTRO_MS, unsettled=false;stage.dataset.phase=intro?'assembling':'interactive';
+function request(){if(!ready||raf||lifecycle.signal.aborted||!stage.isConnected)return;prev=0;world.classList.add('lp-moving');raf=requestAnimationFrame(frame);}
+function frame(now){raf=0;if(lifecycle.signal.aborted||!stage.isConnected)return;const dt=Math.min(.028,Math.max(.001,(now-(prev||now-16.7))/1000));prev=now;if(started===null)started=now;let intro=!reduced&&now-started<INTRO_MS, unsettled=false;stage.dataset.phase=intro?'assembling':'interactive';
 const reveal=!intro&&pointer.inside&&pointer.x>=PAD-8&&pointer.x<=PAD+368&&pointer.y>=PAD-8&&pointer.y<=PAD+440;
 if(reveal){musician.style.setProperty('--mx',`${pointer.x-PAD}px`);musician.style.setProperty('--my',`${pointer.y-PAD}px`);}
 musician.classList.toggle('lp-revealed',reveal);
@@ -39,9 +44,13 @@ if(Math.abs(t.alpha-target)>.005)unsettled=true;else t.alpha=target;
 t.el.style.opacity=t.alpha.toFixed(3);paint(t);}
 if(intro||unsettled||(!reduced&&pointer.inside))raf=requestAnimationFrame(frame);else world.classList.remove('lp-moving');}
 function update(e){const rect=world.getBoundingClientRect();pointer={inside:true,x:(e.clientX-rect.left)*WW/rect.width,y:(e.clientY-rect.top)*HH/rect.height};request();}
-function clear(){pointer.inside=false;request();}stage.addEventListener('pointerenter',update);stage.addEventListener('pointermove',update);stage.addEventListener('pointerdown',update);stage.addEventListener('pointerleave',clear);stage.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')clear();});stage.addEventListener('pointercancel',clear);stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pointer={inside:!pointer.inside,x:WW/2,y:HH/2};request();}else if(e.key==='Escape'){clear();}});stage.addEventListener('blur',clear);window.addEventListener('blur',clear);
-motion.addEventListener('change',e=>{reduced=e.matches;if(started!==null)started=performance.now()-INTRO_MS;clear();});
+function clear(){pointer.inside=false;request();}stage.addEventListener('pointerenter',update);stage.addEventListener('pointermove',update);stage.addEventListener('pointerdown',update);stage.addEventListener('pointerleave',clear);stage.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')clear();});stage.addEventListener('pointercancel',clear);stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pointer={inside:!pointer.inside,x:WW/2,y:HH/2};request();}else if(e.key==='Escape'){clear();}});stage.addEventListener('blur',clear);window.addEventListener('blur',clear,options);
+motion.addEventListener('change',e=>{reduced=e.matches;if(started!==null)started=performance.now()-INTRO_MS;clear();},options);
 // Start the clock only after all image tiles have decoded, so the first frame is visibly scattered.
-Promise.allSettled([...tiles.map(t=>t.el.decode()),musician.decode()]).then(results=>{if(results.some(r=>r.status==='rejected')){stage.remove();return;}ready=true;figure.classList.add('lp-active');fallback.setAttribute('aria-hidden','true');stage.tabIndex=0;request();});
+Promise.allSettled([...tiles.map(t=>t.el.decode()),musician.decode()]).then(results=>{if(lifecycle.signal.aborted||!stage.isConnected)return;if(results.some(r=>r.status==='rejected')){dispose();return;}ready=true;figure.classList.add('lp-active');fallback.setAttribute('aria-hidden','true');stage.tabIndex=0;request();});
 
+dispose=()=>{lifecycle.abort();resize.disconnect();if(raf)cancelAnimationFrame(raf);stage.remove();style.remove();figure.classList.remove('lp-active');fallback.removeAttribute('aria-hidden');};
+}
+window.mountLivingPortrait=mount;
+mount();
 })();
