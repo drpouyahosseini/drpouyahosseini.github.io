@@ -454,7 +454,7 @@ test('living portrait supports reduced motion and keyboard reveal on mobile',asy
 
 test.describe('phone-only living portrait',()=>{
   test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
-  test('touch tap reveals musician briefly without selection or blocking scrolling',async({page})=>{
+  test('touch portrait reveals musician and blocks scrolling locally while the rest of the page scrolls',async({page})=>{
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto('/');
@@ -463,13 +463,52 @@ test.describe('phone-only living portrait',()=>{
     await expect(stage).toHaveAttribute('data-phase','interactive',{timeout:8000});
     expect(await page.evaluate(()=>matchMedia('(hover: none) and (pointer: coarse)').matches)).toBe(true);
     await expect(stage).toHaveCSS('user-select','none');
-    expect(await stage.evaluate(el=>getComputedStyle(el).touchAction.split(' ').sort())).toEqual(['pan-y','pinch-zoom']);
+    await expect(stage).toHaveCSS('touch-action','none');
+    const figure=page.locator('.hero-art .portrait--editorial.lp-active');
+    await expect(figure).toHaveCSS('touch-action','none');
     await expect(stage.locator('.lp-tile')).toHaveCount(225);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     await stage.tap();
     await expect(musician).toHaveClass(/lp-revealed/);
     await expect(musician).not.toHaveClass(/lp-revealed/,{timeout:3000});
     await expect(musician).toHaveCSS('opacity','0');
+    // Real Chromium touch input: verify the invisible margin and gesture isolation,
+    // rather than merely asserting a CSS value.
+    const box=await figure.boundingBox();
+    const margin={x:Math.round(box.x-6),y:Math.round(box.y+box.height/2)};
+    expect(await figure.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),margin)).toBe(true);
+    await page.touchscreen.tap(margin.x,margin.y);
+    await expect(musician).toHaveClass(/lp-revealed/);
+    await expect(musician).not.toHaveClass(/lp-revealed/,{timeout:3000});
+    const cdp=await page.context().newCDPSession(page);
+    const startScroll=await page.evaluate(()=>scrollY);
+    async function drag(x,y,dy,checkDuring){
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      try{
+        for(let i=1;i<=8;i++){
+          await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/8}]});
+          await page.waitForTimeout(25);
+        }
+        if(checkDuring)await checkDuring();
+      }finally{
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }
+    }
+    await drag(Math.round(box.x+box.width/2),Math.round(box.y+box.height*.7),-80,async()=>{
+      await expect(musician).toHaveClass(/lp-revealed/);
+      expect(await page.evaluate(()=>scrollY)).toBe(startScroll);
+    });
+    await expect(musician).not.toHaveClass(/lp-revealed/,{timeout:3000});
+    expect(await page.evaluate(()=>scrollY)).toBe(startScroll);
+    await drag(margin.x,margin.y,-60,async()=>{
+      await expect(musician).toHaveClass(/lp-revealed/);
+      expect(await page.evaluate(()=>scrollY)).toBe(startScroll);
+    });
+    await expect(musician).not.toHaveClass(/lp-revealed/,{timeout:3000});
+    // A gesture starting outside the portrait must still scroll normally.
+    await drag(12,Math.round((await page.evaluate(()=>innerHeight))*.8),-150);
+    await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(startScroll+40);
+    await cdp.detach();
     expect(errors).toEqual([]);
   });
 });
