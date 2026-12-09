@@ -367,7 +367,7 @@ test('accessible portfolio navigation, metadata, skip target, and preprint deep 
 
 test('responsive image optimization preserves original media, artwork and contact',async({page,request})=>{
   // Exercise the real static fallback when the optional animation cannot load.
-  await page.route('**/living-portrait-v5.js*',route=>route.abort());
+  await page.route(/\/living-portrait-v\d+\.js(?:\?.*)?$/,route=>route.abort());
   await page.goto('/');
   const portrait=page.locator('.hero-art .portrait > img');
   await expect(portrait).toHaveAttribute('src','pouya-portrait.webp');
@@ -450,4 +450,26 @@ test('living portrait supports reduced motion and keyboard reveal on mobile',asy
   await page.keyboard.press('Escape');
   await expect(musician).toHaveCSS('opacity','0');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+});
+
+test.describe('phone-only living portrait',()=>{
+  test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  test('touch tap reveals musician briefly without selection or blocking scrolling',async({page})=>{
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto('/');
+    const stage=page.locator('.lp-stage'), musician=stage.locator('.lp-musician');
+    await expect(stage).toBeVisible();
+    await expect(stage).toHaveAttribute('data-phase','interactive',{timeout:8000});
+    expect(await page.evaluate(()=>matchMedia('(hover: none) and (pointer: coarse)').matches)).toBe(true);
+    await expect(stage).toHaveCSS('user-select','none');
+    expect(await stage.evaluate(el=>getComputedStyle(el).touchAction.split(' ').sort())).toEqual(['pan-y','pinch-zoom']);
+    await expect(stage.locator('.lp-tile')).toHaveCount(225);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+    await stage.tap();
+    await expect(musician).toHaveClass(/lp-revealed/);
+    await expect(musician).not.toHaveClass(/lp-revealed/,{timeout:3000});
+    await expect(musician).toHaveCSS('opacity','0');
+    expect(errors).toEqual([]);
+  });
 });
