@@ -366,8 +366,10 @@ test('accessible portfolio navigation, metadata, skip target, and preprint deep 
 });
 
 test('responsive image optimization preserves original media, artwork and contact',async({page,request})=>{
+  // Exercise the real static fallback when the optional animation cannot load.
+  await page.route('**/living-portrait-v5.js*',route=>route.abort());
   await page.goto('/');
-  const portrait=page.locator('.hero-art .portrait img');
+  const portrait=page.locator('.hero-art .portrait > img');
   await expect(portrait).toHaveAttribute('src','pouya-portrait.webp');
   await expect(portrait).toBeVisible();
   expect(await portrait.evaluate(async image=>{await image.decode();return [image.naturalWidth,image.naturalHeight];})).toEqual([1100,1375]);
@@ -396,4 +398,56 @@ test('responsive image optimization preserves original media, artwork and contac
   await page.goto('/404.html');
   await expect(page.locator('h1')).toHaveText('This page is not available.');
   for(const path of ['/','/research.html','/publications.html','/about.html']) await expect(page.locator('main a[href="'+path+'"]')).toBeVisible();
+});
+
+test('living portrait assembles, reveals the musician, restores and remounts on navigation',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/');
+  const stage=page.locator('.lp-stage'), tiles=stage.locator('.lp-tile'), musician=stage.locator('.lp-musician');
+  await expect(stage).toBeVisible();
+  await expect(tiles).toHaveCount(225);
+  await expect(page.locator('.hero-art .portrait > img')).toBeHidden();
+  const displacement=()=>tiles.evaluateAll(nodes=>Math.max(...nodes.map(n=>{const m=new DOMMatrix(getComputedStyle(n).transform);return Math.hypot(m.m41,m.m42)})));
+  await expect.poll(displacement).toBeGreaterThan(20);
+  await expect(musician).toHaveCSS('opacity','0');
+  await expect(stage).toHaveAttribute('data-phase','interactive',{timeout:8000});
+  await expect.poll(displacement).toBeLessThan(0.1);
+  const texture=await tiles.nth(112).getAttribute('src');
+  await stage.hover();
+  await expect(musician).toHaveClass(/lp-revealed/);
+  await expect.poll(displacement).toBeGreaterThan(15);
+  await expect(tiles.nth(112)).toHaveAttribute('src',texture);
+  await page.mouse.move(1,1);
+  await expect(musician).toHaveCSS('opacity','0');
+  await expect.poll(displacement).toBeLessThan(0.1);
+  await page.locator('.site-nav a[href="research.html"]').click();
+  await expect(stage).toHaveCount(0);
+  await page.goBack();
+  await expect(stage).toBeVisible();
+  await expect(tiles).toHaveCount(225);
+  // A direct landing on a different page must also initialize the component.
+  await page.goto('/research.html');
+  await page.locator('.site-nav a[href="/"],.site-nav a[href="./"],.site-nav a[href="index.html"]').first().click();
+  await expect(stage).toBeVisible();
+  await expect(tiles).toHaveCount(225);
+  expect(errors).toEqual([]);
+});
+
+test('living portrait supports reduced motion and keyboard reveal on mobile',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  const stage=page.locator('.lp-stage'), musician=stage.locator('.lp-musician');
+  await expect(stage).toBeVisible();
+  await expect(stage).toHaveAttribute('data-phase','interactive');
+  await expect(stage.locator('.lp-tile')).toHaveCount(225);
+  await expect(musician).toHaveCSS('opacity','0');
+  await stage.focus();
+  await page.keyboard.press('Enter');
+  await expect(musician).toHaveClass(/lp-revealed/);
+  await page.keyboard.press('Escape');
+  await expect(musician).toHaveCSS('opacity','0');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
 });
