@@ -154,6 +154,19 @@
     applyHead(doc, url);
     initView();
     recording.mount();
+    // Homepage-specific animation must mount after a body swap, including when
+    // the visitor initially arrived at another portfolio page.
+    if (window.mountLivingPortrait) window.mountLivingPortrait();
+    else if (displayed === '/') {
+      const source = doc.querySelector('script[src*="living-portrait-v5.js"]');
+      if (source && !document.querySelector('script[data-living-portrait-loader]')) {
+        const script = document.createElement('script');
+        script.dataset.livingPortraitLoader = '';
+        script.src = new URL(source.getAttribute('src'), url.href).href;
+        script.addEventListener('error', () => script.remove(), {once:true});
+        document.head.append(script);
+      }
+    }
   }
   function position(url, restore, changedPage = false) {
     const target = openAnchor(url.hash);
