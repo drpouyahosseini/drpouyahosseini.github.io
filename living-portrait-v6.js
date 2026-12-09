@@ -76,7 +76,17 @@ t.alpha=reduced?target:t.alpha+(target-t.alpha)*(1-Math.exp(-dt*12));
 if(Math.abs(t.alpha-target)>.005)unsettled=true;else t.alpha=target;
 t.el.style.opacity=t.alpha.toFixed(3);paint(t);}
 if(intro||unsettled||(!reduced&&pointer.inside)||(mobile&&(holdUntil||(!reduced&&mobileVisible()))))raf=requestAnimationFrame(frame);else world.classList.remove('lp-moving');}
-function update(e){const rect=world.getBoundingClientRect();pointer={inside:true,x:(e.clientX-rect.left)*WW/rect.width,y:(e.clientY-rect.top)*HH/rect.height};request();}
+function update(e){
+const rect=world.getBoundingClientRect();
+let x=(e.clientX-rect.left)*WW/rect.width,y=(e.clientY-rect.top)*HH/rect.height;
+// Phone touches reveal the musician above the finger; desktop mouse coordinates stay exact.
+if(phone.matches&&e.pointerType==='touch'){
+  const offset=34*HH/rect.height;
+  x=clamp(x,PAD,PAD+360);
+  y=clamp(y-offset,PAD+8,PAD+432);
+}
+pointer={inside:true,x,y};request();
+}
 function clear(){pointer.inside=false;if(phone.matches)resetTouch();request();}
 stage.addEventListener('pointerenter',e=>{if(!phone.matches)update(e);});
 stage.addEventListener('pointermove',e=>{if(!phone.matches){update(e);return;}if(e.pointerId===touchId){if(touchStart&&Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y)>12)touchStart.moved=true;update(e);}});
