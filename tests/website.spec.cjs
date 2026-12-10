@@ -421,7 +421,12 @@ test('living portrait assembles, reveals the musician, restores and remounts on 
   await expect.poll(displacement).toBeGreaterThan(20);
   await expect(musician).toHaveCSS('opacity','0');
   await expect(stage).toHaveAttribute('data-phase','interactive',{timeout:8000});
-  await expect.poll(displacement).toBeLessThan(0.1);
+  // The assembled desktop portrait now drifts gently instead of freezing.
+  await expect.poll(displacement).toBeLessThan(2.5);
+  const idlePosition=()=>tiles.nth(112).evaluate(n=>{const m=new DOMMatrix(getComputedStyle(n).transform);return [m.m41,m.m42]});
+  const firstIdle=await idlePosition();
+  await expect.poll(async()=>{const p=await idlePosition();return Math.hypot(p[0]-firstIdle[0],p[1]-firstIdle[1]);}).toBeGreaterThan(0.15);
+  await expect(musician).toHaveCSS('opacity','0');
   const texture=await tiles.nth(112).getAttribute('src');
   await stage.hover();
   await expect(musician).toHaveClass(/lp-revealed/);
@@ -429,7 +434,7 @@ test('living portrait assembles, reveals the musician, restores and remounts on 
   await expect(tiles.nth(112)).toHaveAttribute('src',texture);
   await page.mouse.move(1,1);
   await expect(musician).toHaveCSS('opacity','0');
-  await expect.poll(displacement).toBeLessThan(0.1);
+  await expect.poll(displacement).toBeLessThan(2.5);
   await page.locator('.site-nav a[href="research.html"]').click();
   await expect(stage).toHaveCount(0);
   await page.goBack();
@@ -441,6 +446,22 @@ test('living portrait assembles, reveals the musician, restores and remounts on 
   await expect(stage).toBeVisible();
   await expect(tiles).toHaveCount(225);
   expect(errors).toEqual([]);
+});
+
+test('desktop idle drift respects reduced motion and pauses outside the viewport',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto('/');
+  const stage=page.locator('.lp-stage'), world=stage.locator('.lp-world');
+  await expect(stage).toHaveAttribute('data-phase','interactive',{timeout:8000});
+  await expect(world).toHaveClass(/lp-moving/);
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await expect(world).not.toHaveClass(/lp-moving/);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(world).toHaveClass(/lp-moving/);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(world).not.toHaveClass(/lp-moving/);
+  const displacement=await stage.locator('.lp-tile').evaluateAll(nodes=>Math.max(...nodes.map(n=>{const m=new DOMMatrix(getComputedStyle(n).transform);return Math.hypot(m.m41,m.m42)})));
+  expect(displacement).toBeLessThan(0.01);
 });
 
 test('living portrait supports reduced motion and keyboard reveal on mobile',async({page})=>{

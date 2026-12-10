@@ -7,7 +7,7 @@ if(figure?.querySelector('.lp-stage'))return;
 dispose();dispose=()=>{};
 if(!figure||!fallback||!window.ResizeObserver)return;
 const lifecycle=new AbortController(), options={signal:lifecycle.signal};
-// Touch-only phone enhancement; desktop mouse behavior stays on its original path.
+// Phone-only gesture enhancements; the subtle idle drift is shared with desktop.
 const phoneQuery='(hover: none) and (pointer: coarse) and (max-width: 40rem), (hover: none) and (pointer: coarse) and (max-width: 60rem) and (max-height: 32rem)';
 const phone=matchMedia(phoneQuery);
 fallback.classList.add('lp-fallback');
@@ -38,7 +38,7 @@ const musician=new Image();musician.className='lp-musician';musician.alt='';musi
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let reduced=motion.matches, pointer={inside:false,x:0,y:0}, tiles=[], raf=0, prev=0, started=null, ready=false;
 let touchId=null,touchStart=null,holdUntil=0,ripple=null,scrollImpulse=0,lastScroll=window.scrollY,visible=true;
-const mobileVisible=()=>visible&&!document.hidden;
+const portraitVisible=()=>visible&&!document.hidden;
 function resetTouch(){touchId=null;touchStart=null;holdUntil=0;ripple=null;scrollImpulse=0;}
 function mobileLabel(){stage.setAttribute('aria-label',phone.matches?'Interactive portrait. Tap or move your finger to reveal the musician underneath. Press Enter or Space to toggle the reveal.':'Interactive portrait. Move over or tap to discover the musician underneath. Press Enter or Space to toggle the reveal.');}
 mobileLabel();
@@ -51,8 +51,8 @@ for(const [x,y,n,src] of DATA){const el=new Image();el.className='lp-tile';el.al
 // Distribute fragments throughout the stage, including its outer edges.
 const a=random()*Math.PI*2, r=.45+.55*Math.sqrt(random()), sx=WW/2+Math.cos(a)*r*(WW/2-15),sy=HH/2+Math.sin(a)*r*(HH/2-15);const dx=sx-hx,dy=sy-hy,theta=(random()-.5)*Math.PI*1.7;
 const t={el,x:hx,y:hy,sx:dx,sy:dy,st:theta,dx:reduced?0:dx,dy:reduced?0:dy,theta:reduced?0:theta,vx:0,vy:0,vr:0,alpha:1,delay:260+random()*780,curve:(random()-.5)*.62};paint(t);world.append(el);tiles.push(t);}
-function request(){if(!ready||raf||lifecycle.signal.aborted||!stage.isConnected||(phone.matches&&!mobileVisible()))return;prev=0;world.classList.add('lp-moving');raf=requestAnimationFrame(frame);}
-function frame(now){raf=0;if(lifecycle.signal.aborted||!stage.isConnected)return;const mobile=phone.matches;if(mobile&&!mobileVisible()){world.classList.remove('lp-moving');return;}
+function request(){if(!ready||raf||lifecycle.signal.aborted||!stage.isConnected||!portraitVisible())return;prev=0;world.classList.add('lp-moving');raf=requestAnimationFrame(frame);}
+function frame(now){raf=0;if(lifecycle.signal.aborted||!stage.isConnected)return;const mobile=phone.matches;if(!portraitVisible()){world.classList.remove('lp-moving');return;}
 if(mobile&&prev&&now-prev<30){raf=requestAnimationFrame(frame);return;}
 const dt=Math.min(mobile?.04:.028,Math.max(.001,(now-(prev||now-16.7))/1000));prev=now;if(started===null)started=now;
 const duration=mobile?1800:INTRO_MS;
@@ -65,12 +65,12 @@ if(reveal){musician.style.setProperty('--mx',`${pointer.x-PAD}px`);musician.styl
 musician.classList.toggle('lp-revealed',reveal);
 for(const t of tiles){if(intro){const p=clamp((now-started-t.delay)/(duration-t.delay),0,1);const e=p*p*p*(p*(p*6-15)+10),remain=1-e;const angle=t.curve*Math.sin(Math.PI*e);t.dx=remain*(t.sx*Math.cos(angle)-t.sy*Math.sin(angle));t.dy=remain*(t.sx*Math.sin(angle)+t.sy*Math.cos(angle));t.theta=t.st*remain;}
 else{let tx=0,ty=0,tr=0;if(!reduced&&reveal){const dx=t.x-pointer.x,dy=t.y-pointer.y,d=Math.hypot(dx,dy),g=Math.exp(-d*d/(2*HOVER_RADIUS*HOVER_RADIUS)),q=Math.max(12,d);tx=AMPLITUDE*g*(-dy+.42*dx)/q;ty=AMPLITUDE*g*(dx+.42*dy)/q;tr=.65*g;}
+// Shared low-amplitude idle drift; scroll and touch ripple remain phone-only.
+if(!reduced&&!reveal){tx+=1.3*Math.sin(now*.0018+t.y*.04);ty+=1.1*Math.cos(now*.0016+t.x*.045);if(mobile)ty+=scrollImpulse*Math.sin(t.x*.025+t.y*.012);}
 if(mobile&&!reduced){
-  // Low-amplitude idle drift and a bounded vertical response to scrolling.
-  if(!reveal){tx+=1.3*Math.sin(now*.0018+t.y*.04);ty+=1.1*Math.cos(now*.0016+t.x*.045)+scrollImpulse*Math.sin(t.x*.025+t.y*.012);}
   if(ripple){const age=(now-ripple.t)/1000,dx=t.x-ripple.x,dy=t.y-ripple.y,d=Math.hypot(dx,dy),q=Math.max(8,d);const pulse=27*Math.exp(-Math.pow((d-age*330)/38,2))*Math.exp(-age*2.7);tx+=pulse*dx/q;ty+=pulse*dy/q;}
 }
-if(reduced){t.dx=t.dy=t.theta=t.vx=t.vy=t.vr=0;}else{t.vx+=(145*(tx-t.dx)-16*t.vx)*dt;t.vy+=(145*(ty-t.dy)-16*t.vy)*dt;t.vr+=(145*(tr-t.theta)-16*t.vr)*dt;t.dx+=t.vx*dt;t.dy+=t.vy*dt;t.theta+=t.vr*dt;const err=Math.abs(t.dx-tx)+Math.abs(t.dy-ty)+Math.abs(t.vx)+Math.abs(t.vy)+Math.abs(t.theta-tr)+Math.abs(t.vr);if(err>.04)unsettled=true;else if(!pointer.inside&&!mobile){t.dx=t.dy=t.theta=t.vx=t.vy=t.vr=0;}}}
+if(reduced){t.dx=t.dy=t.theta=t.vx=t.vy=t.vr=0;}else{t.vx+=(145*(tx-t.dx)-16*t.vx)*dt;t.vy+=(145*(ty-t.dy)-16*t.vy)*dt;t.vr+=(145*(tr-t.theta)-16*t.vr)*dt;t.dx+=t.vx*dt;t.dy+=t.vy*dt;t.theta+=t.vr*dt;const err=Math.abs(t.dx-tx)+Math.abs(t.dy-ty)+Math.abs(t.vx)+Math.abs(t.vy)+Math.abs(t.theta-tr)+Math.abs(t.vr);if(err>.04)unsettled=true;}}
 // All foreground tiles remain independent image objects. Near the opening, slightly dim
 // the closest displaced tiles so the second photograph can be read through the swirl.
 const d2=(t.x+t.dx-pointer.x)**2+(t.y+t.dy-pointer.y)**2;
@@ -78,7 +78,7 @@ const target=reveal?1-.78*Math.exp(-d2/(2*66*66)):1;
 t.alpha=reduced?target:t.alpha+(target-t.alpha)*(1-Math.exp(-dt*12));
 if(Math.abs(t.alpha-target)>.005)unsettled=true;else t.alpha=target;
 t.el.style.opacity=t.alpha.toFixed(3);paint(t);}
-if(intro||unsettled||(!reduced&&pointer.inside)||(mobile&&(holdUntil||(!reduced&&mobileVisible()))))raf=requestAnimationFrame(frame);else world.classList.remove('lp-moving');}
+if(intro||unsettled||(!reduced&&portraitVisible())||(mobile&&holdUntil))raf=requestAnimationFrame(frame);else world.classList.remove('lp-moving');}
 function update(e){
 const rect=world.getBoundingClientRect();
 let x=(e.clientX-rect.left)*WW/rect.width,y=(e.clientY-rect.top)*HH/rect.height;
@@ -117,10 +117,10 @@ onPortraitPointer('pointerup',e=>{
 onPortraitPointer('pointercancel',e=>{if(!phone.matches||e.pointerId===touchId)clear();});
 stage.addEventListener('lostpointercapture',e=>{if(phone.matches&&e.pointerId===touchId)clear();},options);
 for(const event of ['contextmenu','selectstart','dragstart'])figure.addEventListener(event,e=>{if(phone.matches)e.preventDefault();},options);
-window.addEventListener('scroll',()=>{const y=window.scrollY,dy=y-lastScroll;lastScroll=y;if(phone.matches&&!reduced&&mobileVisible()){scrollImpulse=clamp(scrollImpulse+dy*.09,-12,12);request();}},{passive:true,signal:lifecycle.signal});
-const intersection=window.IntersectionObserver?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(phone.matches){if(visible)request();else{clear();if(raf)cancelAnimationFrame(raf);raf=0;world.classList.remove('lp-moving');}}}):null;
+window.addEventListener('scroll',()=>{const y=window.scrollY,dy=y-lastScroll;lastScroll=y;if(phone.matches&&!reduced&&portraitVisible()){scrollImpulse=clamp(scrollImpulse+dy*.09,-12,12);request();}},{passive:true,signal:lifecycle.signal});
+const intersection=window.IntersectionObserver?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)request();else{clear();if(raf)cancelAnimationFrame(raf);raf=0;world.classList.remove('lp-moving');}}):null;
 intersection?.observe(figure);
-document.addEventListener('visibilitychange',()=>{if(phone.matches){clear();if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0;world.classList.remove('lp-moving');}}},options);
+document.addEventListener('visibilitychange',()=>{clear();if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;world.classList.remove('lp-moving');}else request();},options);
 phone.addEventListener('change',()=>{resetTouch();pointer.inside=false;mobileLabel();request();},options);
 stage.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pointer={inside:!pointer.inside,x:WW/2,y:HH/2};request();}else if(e.key==='Escape'){clear();}});stage.addEventListener('blur',clear);window.addEventListener('blur',clear,options);
 motion.addEventListener('change',e=>{reduced=e.matches;if(started!==null)started=performance.now()-INTRO_MS;clear();},options);
