@@ -348,16 +348,24 @@ test('accessible portfolio navigation, metadata, skip target, and preprint deep 
   await direct.close();
   await page.goBack();
   await expect(page.locator('#name')).toBeFocused();
-  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','800');
-  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content','800');
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/pouya-profile\.jpg$/);
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content','928');
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content','928');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/pouya-profile-seo\.jpg$/);
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', /\/pouya-profile-seo\.jpg$/);
   const profileDimensions=await page.evaluate(async()=>{
     const image=new Image();
-    image.src='/pouya-profile.jpg';
+    image.src=new URL(document.querySelector('meta[property="og:image"]').content).pathname;
     await image.decode();
     return [image.naturalWidth,image.naturalHeight];
   });
-  expect(profileDimensions).toEqual([800,800]);
+  expect(profileDimensions).toEqual([928,928]);
+  const structuredPortrait=await page.evaluate(()=>{
+    const graph=JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'];
+    const portrait=graph.find(node=>node['@type']==='ImageObject' && node['@id'].endsWith('#portrait'));
+    return [portrait.contentUrl,portrait.url,portrait.width,portrait.height];
+  });
+  const imageUrl=await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(structuredPortrait).toEqual([imageUrl,imageUrl,928,928]);
   await page.evaluate(()=>{const a=document.createElement('a');a.href='/research.html#controlling-confinement';a.id='test-preprint-link';a.textContent='Test deep link';document.querySelector('main').prepend(a);});
   await page.locator('#test-preprint-link').click();
   await expect(page.locator('#controlling-confinement')).toBeFocused();
