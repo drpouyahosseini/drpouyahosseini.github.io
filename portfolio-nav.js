@@ -158,7 +158,7 @@
     // the visitor initially arrived at another portfolio page.
     if (window.mountLivingPortrait) window.mountLivingPortrait();
     else if (displayed === '/') {
-      const source = doc.querySelector('script[src*="living-portrait-v5.js"]');
+      const source = doc.querySelector('script[src*="living-portrait-v6.js"]');
       if (source && !document.querySelector('script[data-living-portrait-loader]')) {
         const script = document.createElement('script');
         script.dataset.livingPortraitLoader = '';
