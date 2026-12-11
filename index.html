@@ -450,6 +450,57 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Pouya Hosseini | Electrochemist, XPS &amp; Surface Scientist"><meta name="twitter:description" content="Research Scientist at Max Planck. Explore Pouya Hosseini’s electrochemistry, XPS and electrocatalysis research, publications, scientific and music-theory applications, and Persian music."><meta name="twitter:image" content="https://drpouyahosseini.github.io/pouya-profile-seo.jpg"><link rel="stylesheet" href="portfolio-upgrade.css?v=20261206-electrochem-v06"><script defer src="portfolio-enhancements.js?v=20261128-simple"></script><meta property="og:image:width" content="928">
 <meta property="og:image:height" content="928">
 <script defer src="living-portrait-v6.js?v=20261210-desktop-idle"></script>
+<style id="living-research-map-styles">
+/* Research-page-only component. No shared stylesheet changes. */
+#research .lrm-intro{margin:0 0 1.35rem}
+#research .lrm-intro h2{max-width:29ch;font-size:clamp(2.2rem,4.6vw,4rem);line-height:1.04;margin:.25rem 0 .65rem}
+#research .lrm-intro p:last-child{max-width:77ch;margin:0;color:var(--body)}
+#research .lrm[hidden]{display:none!important}
+#research .lrm{position:relative;margin:0 0 .65rem;padding:clamp(12px,2.1vw,24px);overflow:hidden;border-radius:var(--radius,14px);background:radial-gradient(ellipse at 30% 45%,#23483c,#112e29 74%);color:#f5f0df;color-scheme:dark;box-sizing:border-box}
+#research .lrm *{box-sizing:border-box}
+#research .lrm-canvas{position:relative;display:grid;align-items:center;min-height:clamp(490px,46vw,570px);isolation:isolate}
+#research .lrm-map{position:relative;width:min(60%,660px);aspect-ratio:1.17;min-width:0;left:50%;transform:translateX(-50%);transition:left .48s cubic-bezier(.22,.75,.22,1),transform .48s cubic-bezier(.22,.75,.22,1);z-index:2;isolation:isolate}
+#research .lrm.is-open .lrm-map{left:0;transform:translateX(0)}
+#research .lrm-lines{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#research .lrm-lines line{stroke:#739987;stroke-width:1;stroke-dasharray:3 5;opacity:.5;transition:opacity .25s,stroke .25s,stroke-width .25s}
+#research .lrm-lines line.hot{opacity:1;stroke:#ead3a0;stroke-width:2;stroke-dasharray:none}
+#research .lrm-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:29%;aspect-ratio:1;border:1px solid #a7c7b5;border-radius:50%;display:grid;place-content:center;text-align:center;padding:8px;background:#dfe9d9;color:#173832;box-shadow:0 0 34px #a0cfad22;font:inherit;cursor:default}
+#research .lrm.is-open .lrm-center{cursor:pointer}
+#research .lrm-center small{font-size:clamp(7px,.65vw,10px);line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
+#research .lrm-center strong{font:normal clamp(13px,1.75vw,23px)/1.1 Georgia,serif;margin-top:6px;letter-spacing:0}
+#research .lrm-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:27%;height:23%;border:0;background:none;color:#f5f0df;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:2;outline-offset:3px;appearance:none}
+#research .lrm-orb{width:min(65%,84px);aspect-ratio:1;border-radius:50%;border:1px solid #7ea995;background:#284e43;display:grid;place-items:center;transition:transform .28s,background .28s,box-shadow .28s,border .28s}
+#research .lrm-node.theme .lrm-orb{border-color:#b9a97d}
+#research .lrm-node svg{width:63%;height:63%;fill:none;stroke:#e6ecd9;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#research .lrm-label{font-size:clamp(10px,1.1vw,14px);line-height:1.15;text-align:center;font-weight:650;max-width:100%;color:#f5f0df;overflow-wrap:normal}
+#research .lrm-node.active .lrm-orb{transform:scale(1.17);background:#42735e;border-color:#f0d7a1;box-shadow:0 0 24px #d4d69b45}
+#research .lrm-node.active .lrm-label{color:#f3db9f}
+#research .lrm-node.pinned .lrm-orb{box-shadow:0 0 0 3px #f0d7a14d,0 0 24px #d4d69b45}
+#research .lrm-node.active .lrm-trace{stroke-dasharray:100;animation:lrm-draw 1.1s ease-out both}
+@keyframes lrm-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+#research .lrm-node:focus-visible,#research .lrm-center:focus-visible{outline:2px solid #f0d7a1;outline-offset:5px}
+#research .lrm-node:focus-visible{border-radius:12px}
+#research .lrm-panel{position:absolute;right:0;top:50%;width:37.5%;min-height:0;max-height:calc(100% - 12px);overflow:auto;padding:clamp(16px,2.1vw,24px);border:1px solid #567b69;border-radius:12px;background:#16372fbd;opacity:0;visibility:hidden;transform:translate(18px,-50%);pointer-events:none;transition:opacity .28s ease,transform .4s ease,visibility 0s linear .4s;z-index:3;scrollbar-width:thin}
+#research .lrm.is-open .lrm-panel{opacity:1;visibility:visible;transform:translate(0,-50%);pointer-events:auto;transition:opacity .34s ease .14s,transform .4s ease .07s,visibility 0s}
+#research .lrm-kind{color:#a7c7b5;font-size:11px;letter-spacing:.13em;font-weight:700;line-height:1.3}
+#research .lrm-panel h3{font:normal clamp(24px,2.4vw,32px)/1.12 Georgia,serif;letter-spacing:0;color:#f5f0df;margin:12px 0;overflow-wrap:anywhere}
+#research .lrm-panel p{font-size:15px;line-height:1.48;color:#c0d3c7;margin:8px 0}
+#research .lrm-panel ul{padding-left:1.15rem;font-size:14px;line-height:1.5;margin:15px 0;color:#f5f0df;list-style:disc}
+#research .lrm-panel li{margin:5px 0}
+#research .lrm-panel a{color:#f1d9a4;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#research .lrm-panel a:focus-visible{outline:2px solid #f0d7a1;outline-offset:4px}
+#research .lrm-legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:11px;color:#c0d3c7;margin-top:8px;position:relative;z-index:1}
+#research .lrm-legend span:before{content:'●';color:#b4d2be;margin-right:6px}
+#research .lrm-legend span:nth-child(2):before{color:#e5ca91}
+#research .lrm-note{font-size:.77rem;color:var(--body);margin:.4rem 0 clamp(1.5rem,3vw,2.6rem)}
+#research .lrm-publications-title{font-size:clamp(1.65rem,2.6vw,2.4rem);margin:0 0 1rem}
+#research #cobalt-active-species .catalyst-figure{max-width:100%;margin:1rem 0 .5rem}
+@media(max-width:960px){#research .lrm{padding:14px}#research .lrm-canvas{display:flex;flex-direction:column;min-height:0}#research .lrm-map,#research .lrm.is-open .lrm-map{width:min(100%,660px);left:auto;transform:none;transition:none}#research .lrm-panel{position:relative;top:auto;right:auto;width:100%;max-height:none;overflow:visible;transform:none;display:none;margin:8px 0 12px;padding:20px}#research .lrm.is-open .lrm-panel{display:block;transform:none;animation:lrm-panel-in .25s ease both}#research .lrm-legend{margin-top:4px}#research .lrm-center strong{font-size:clamp(11px,3vw,22px)}#research .lrm-label{font-size:clamp(10px,2.4vw,14px)}}
+@media(max-width:420px){#research .lrm{padding:8px}#research .lrm-map{aspect-ratio:1.04}#research .lrm-center{width:32%;padding:5px}#research .lrm-center small{font-size:7px;letter-spacing:.045em}#research .lrm-center strong{font-size:clamp(10px,3vw,13px);margin-top:3px}#research .lrm-node{width:31%;gap:4px}#research .lrm-label{font-size:10px}#research .lrm-orb{width:57%}#research .lrm-panel{padding:14px}#research .lrm-legend{gap:7px 12px;font-size:10px}}
+@keyframes lrm-panel-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){#research .lrm *,#research .lrm *::before,#research .lrm *::after{transition:none!important;animation:none!important}}
+@media print{#research .lrm,#research .lrm-note{display:none!important}}
+</style>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -497,11 +548,25 @@
   </div>
 </section>
   <section id="research" class="section wrap" aria-labelledby="research-title">
-    <div class="section-lead research-opening">
-      <div><p class="eyebrow">Research</p><h2 id="research-title">Electrochemical interfaces and functional materials</h2></div>
-      <p>My research connects electrochemistry, surface science and materials chemistry to understand how composition, structure and interfacial transformations govern activity, selectivity and stability.</p>
-<figure class="catalyst-figure"><a href="cobalt-figure.jpg" id="view-catalyst" aria-label="Enlarge catalyst figure"><img src="cobalt-figure.jpg" width="546" height="209" loading="lazy" alt="Structural models of framework-bound cobalt, cobalt hydroxide and spinel cobalt oxide."></a>
-          <figcaption>Cobalt hydroxide particles formed in alkaline solution. After oxygen evolution, microscopy identified spinel cobalt oxide. <small>Figure 5 · <a href="https://doi.org/10.1002/advs.202413555">Hosseini et al., Advanced Science</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small></figcaption></figure>    </div>
+    <div class="lrm-intro">
+      <p class="eyebrow">Research profile</p>
+      <h2 id="research-title">Spectroelectrochemistry, Surface Science &amp; Catalysis</h2>
+      <p>Exploring the molecular and material origins of electrochemical reactivity. I combine electrochemistry, X-ray photoelectron spectroscopy (XPS) and infrared spectroelectrochemistry to investigate active species, reaction mechanisms and material transformations.</p>
+    </div>
+    <div class="lrm" id="living-research-map" role="region" aria-label="Interactive research map" hidden>
+      <div class="lrm-canvas">
+        <div class="lrm-map" id="lrm-map">
+          <svg class="lrm-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="50" rx="33" ry="34" fill="none" stroke="#83a997" stroke-dasharray=".5 1.5" opacity=".26" stroke-width=".22"/><g id="lrm-links"></g></svg>
+          <button type="button" class="lrm-center" id="lrm-center" aria-label="Research mission; return to overview" aria-disabled="true" tabindex="-1"><small>Research mission</small><strong>From surface chemistry to electrochemical function</strong></button>
+        </div>
+        <aside class="lrm-panel" id="lrm-panel" aria-label="Research details" aria-hidden="true" inert>
+          <div class="lrm-kind" id="lrm-kind"></div><h3 id="lrm-title"></h3><p id="lrm-desc"></p><ul id="lrm-items"></ul><a id="lrm-more" hidden>Explore related work ↗</a>
+        </aside>
+      </div>
+      <div class="lrm-legend"><span>Core scientific expertise</span><span>Research directions</span></div>
+    </div>
+    <p class="lrm-note" id="lrm-note" hidden>Scientific illustrations are schematic, not experimental data.</p>
+    <h3 class="lrm-publications-title">Selected research contributions</h3>
     <div class="research-grid">
       <article class="method"><details class="method-disclosure"><summary class="method-link"><span class="method-summary-content">
           <span class="method-icon" aria-hidden="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M13 2 5 13h6l-1 9 9-13h-7z"></path></svg></span>
@@ -523,7 +588,8 @@
         </span></summary><div class="method-papers"><article class="paper" id="controlling-confinement" tabindex="-1"><div class="paper-meta"><span class="eyebrow">Preprint</span><time>2026</time><p>ChemRxiv</p></div><div class="paper-body"><h3><a href="https://doi.org/10.26434/chemrxiv.15000669/v1">Controlling Confinement: Covalent Organic Frameworks induced Confinement of Water probed via EC-SEIRAS</a></h3><p>Y. Weidemann, <strong>P. Hosseini</strong>, A. Rodríguez-Camargo, et al.</p><p>Electrochemical surface-enhanced infrared absorption spectroscopy (EC-SEIRAS) study of water confinement in covalent organic frameworks.</p></div><a href="https://doi.org/10.26434/chemrxiv.15000669/v1" class="paper-doi" aria-label="DOI for Controlling Confinement preprint"><span class="service-icon brand-doi" aria-hidden="true"></span></a></article><article class="paper" id="cobalt-active-species" tabindex="-1">
         <div class="paper-meta"><span class="eyebrow">Catalyst transformation</span><time>2025</time><p>Advanced Science</p></div>
         <div class="paper-body"><h3><a href="https://doi.org/10.1002/advs.202413555">Shedding Light on the Active Species in a Cobalt-Based Covalent Organic Framework for the Electrochemical Oxygen Evolution Reaction</a></h3>
-          <p><strong>P. Hosseini</strong>, A. Rodríguez-Camargo, Y. Jiang, S. Zhang, C. Scheu, L. Yao, B. V. Lotsch, K. Tschulik</p><p>Our cobalt framework kept producing oxygen even as its structure changed. The study identified cobalt hydroxide formation in alkaline solution and spinel cobalt oxide after oxygen evolution. The porous framework helped keep those particles apart.</p><p><a class="text-link" href="https://news.rub.de/english/press-releases/2024-11-26-electrochemistry-how-catalysts-secretly-lose-their-stability">Read the Bochum research story</a></p>
+          <p><strong>P. Hosseini</strong>, A. Rodríguez-Camargo, Y. Jiang, S. Zhang, C. Scheu, L. Yao, B. V. Lotsch, K. Tschulik</p><p>Our cobalt framework kept producing oxygen even as its structure changed. The study identified cobalt hydroxide formation in alkaline solution and spinel cobalt oxide after oxygen evolution. The porous framework helped keep those particles apart.</p><figure class="catalyst-figure"><a href="cobalt-figure.jpg" id="view-catalyst" aria-label="Enlarge catalyst figure"><img src="cobalt-figure.jpg" width="546" height="209" loading="lazy" alt="Structural models of framework-bound cobalt, cobalt hydroxide and spinel cobalt oxide."></a>
+          <figcaption>Cobalt hydroxide particles formed in alkaline solution. After oxygen evolution, microscopy identified spinel cobalt oxide. <small>Figure 5 · <a href="https://doi.org/10.1002/advs.202413555">Hosseini et al., Advanced Science</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small></figcaption></figure><p><a class="text-link" href="https://news.rub.de/english/press-releases/2024-11-26-electrochemistry-how-catalysts-secretly-lose-their-stability">Read the Bochum research story</a></p>
           </div>
         <a href="https://doi.org/10.1002/advs.202413555" class="paper-doi" aria-label="DOI for Shedding Light on the Active Species in a Cobalt-Based Covalent Organic Framework for the Electrochemical Oxygen Evolution Reaction"><span class="service-icon brand-doi" aria-hidden="true"></span></a>
       </article></div></details></article>
@@ -666,6 +732,53 @@
   <p>Figure 5 · Hosseini et al., <i>Advanced Science</i></p>
 </dialog>
 
+<script id="living-research-map-script">
+(()=>{
+'use strict';
+const data=[{"id":"ec","x":50,"y":14,"title":"Electrochemistry","kind":"CORE SCIENTIFIC EXPERTISE","desc":"Connecting electrochemical response with reaction kinetics and material behaviour.","items":["Voltammetry, chronoamperometry and impedance spectroscopy","Electrocatalytic activity, selectivity and stability","Reaction kinetics and electrochemical mechanisms","Electrochemical interfaces and experimental design"],"url":"cv.html#expertise","art":"<path d=\"M5 6v48h50\"/><path d=\"M8 32C18 33 23 25 29 13S43 12 53 24C43 29 35 35 28 45S15 47 8 32Z\" class=\"lrm-trace\"/>"},{"id":"xps","x":81,"y":32,"title":"XPS & Surface Science","kind":"CORE SCIENTIFIC EXPERTISE","desc":"Surface-sensitive chemical-state analysis, from experimental acquisition to defensible spectral interpretation.","items":["Hands-on XPS instrumentation since 2016","Transition-metal spectra, multiplets and satellites","Quantification and physically consistent peak fitting","Laboratory NAP-XPS and synchrotron HAXPES","Instrument maintenance, troubleshooting and researcher training"],"url":"#xps-expertise","art":"<path d=\"M5 6v48h50\"/><path d=\"M7 48Q15 48 20 24T31 35Q35 48 40 33T49 29L54 48\" class=\"lrm-trace\"/><path d=\"M7 48Q15 48 21 28T36 48M34 48Q43 48 46 28T54 48\" stroke=\"#d7be82\" stroke-dasharray=\"2 3\"/>"},{"id":"trans","x":81,"y":68,"title":"Material Transformations","kind":"RESEARCH DIRECTION","desc":"Understanding how working materials change in response to their chemical and electrochemical environment.","items":["Surface reconstruction and phase transitions","Catalyst oxidation, aging and degradation","Structure–property–activity relationships","Evolution of transition-metal compounds under reactive conditions"],"url":"https://doi.org/10.1038/s41467-025-65626-x","art":"<path d=\"M13 21a18 18 0 0 1 32-3l4 4m0-10v10H39M47 39a18 18 0 0 1-32 3l-4-4m0 10V38h10\"/><circle cx=\"30\" cy=\"30\" r=\"7\" stroke=\"#d7be82\"/>"},{"id":"mat","x":50,"y":86,"title":"Functional Materials","kind":"RESEARCH DIRECTION","desc":"Relating material chemistry and architecture to electrochemical and electronic function.","items":["Nanostructured electrodes and transition-metal oxides","Battery materials and solid–electrolyte interfaces","Electroactive thin films and conductive coordination networks","Complementary AFM, XRD and UV–Vis/NIR characterization"],"url":"cv.html#profile","art":"<path d=\"M30 7 54 20 30 33 6 20ZM6 30l24 13 24-13M6 40l24 13 24-13\"/>"},{"id":"cat","x":19,"y":68,"title":"Catalysis & Active Sites","kind":"RESEARCH DIRECTION","desc":"Identifying the species and surface structures responsible for catalytic function.","items":["Identification of catalytically active species","Electrocatalytic reaction mechanisms","Activity, selectivity and stability","Structure–activity relationships in nanomaterials"],"url":"https://doi.org/10.1002/advs.202413555","art":"<path d=\"M6 42h48M30 36V23l12-10\"/><g fill=\"#89b49f\"><circle cx=\"10\" cy=\"42\" r=\"5\"/><circle cx=\"20\" cy=\"42\" r=\"5\"/><circle cx=\"40\" cy=\"42\" r=\"5\"/><circle cx=\"50\" cy=\"42\" r=\"5\"/></g><circle cx=\"30\" cy=\"42\" r=\"6\" fill=\"#d7be82\"/><circle cx=\"30\" cy=\"23\" r=\"5\" fill=\"#cc8174\"/><circle cx=\"42\" cy=\"13\" r=\"5\" fill=\"#cc8174\"/>"},{"id":"ir","x":19,"y":32,"title":"Vibrational Spectroscopy","kind":"CORE SCIENTIFIC EXPERTISE","desc":"Using infrared spectroelectrochemistry to probe molecular species at electrified interfaces.","items":["ATR-SEIRAS and EC-SEIRAS","Polarization-modulation IR reflection absorption spectroscopy (PM-IRRAS)","In situ and operando spectroscopic approaches","Molecular adsorption, interfacial water and reaction intermediates"],"url":"https://doi.org/10.26434/chemrxiv.15000669/v1","art":"<path d=\"M5 6v48h50\"/><path d=\"M8 24l7 1 5 18 5-19 6 2 4 25 4-25 5-2 5 13 4-12\" class=\"lrm-trace\"/><path d=\"M23 13l7 5 8-5\"/><circle cx=\"30\" cy=\"18\" r=\"3\" fill=\"#cc8174\"/>"}];
+const $=id=>document.getElementById(id);
+const stage=$('living-research-map'),map=$('lrm-map'),links=$('lrm-links'),panel=$('lrm-panel'),center=$('lrm-center'),more=$('lrm-more'),els={};
+if(!stage||!map||!links||!panel||!center||!more)return;
+let selected=null,preview=null,displayed=null,open=false,transitionUntil=0,hoverTimer=0,leaveTimer=0;
+const related={ec:['cat','trans','mat'],xps:['cat','trans','mat'],ir:['cat','trans','mat'],cat:['ec','xps','ir'],trans:['ec','xps','ir'],mat:['ec','xps','ir']};
+const desktop=matchMedia('(hover: hover) and (pointer: fine) and (min-width: 961px)');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function cancelTimers(){clearTimeout(hoverTimer);clearTimeout(leaveTimer);hoverTimer=leaveTimer=0;}
+function reset(){cancelTimers();selected=preview=null;render();}
+function schedulePreview(id){
+  if(selected||!desktop.matches||performance.now()<transitionUntil)return;
+  clearTimeout(hoverTimer);clearTimeout(leaveTimer);
+  hoverTimer=setTimeout(()=>{hoverTimer=0;if(!selected&&performance.now()>=transitionUntil){preview=id;render();}},180);
+}
+for(const n of data){
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  for(const [k,v] of Object.entries({x1:50,y1:50,x2:n.x,y2:n.y,'vector-effect':'non-scaling-stroke'}))line.setAttribute(k,v);
+  line.dataset.id=n.id;links.append(line);
+  const b=document.createElement('button');b.type='button';b.className='lrm-node'+(n.kind==='RESEARCH DIRECTION'?' theme':'');
+  b.style.setProperty('--x',n.x+'%');b.style.setProperty('--y',n.y+'%');b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','lrm-panel');
+  const orb=document.createElement('span');orb.className='lrm-orb';orb.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true">'+n.art+'</svg>';
+  const label=document.createElement('span');label.className='lrm-label';label.textContent=n.title;b.append(orb,label);
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')schedulePreview(n.id);});
+  b.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!selected&&preview!==n.id&&performance.now()>=transitionUntil&&!hoverTimer)schedulePreview(n.id);});
+  b.addEventListener('pointerleave',()=>{clearTimeout(hoverTimer);hoverTimer=0;});
+  b.addEventListener('click',()=>{cancelTimers();if(selected===n.id){reset();return;}selected=n.id;preview=null;render();});
+  map.append(b);els[n.id]=b;
+}
+function render(){
+  const id=selected||preview,n=data.find(n=>n.id===id),nextOpen=!!n;
+  if(nextOpen!==open){open=nextOpen;transitionUntil=performance.now()+(desktop.matches&&!reduced.matches?520:0);stage.classList.toggle('is-open',open);panel.inert=!open;panel.setAttribute('aria-hidden',String(!open));center.setAttribute('aria-disabled',String(!open));center.tabIndex=open?0:-1;}
+  for(const d of data){els[d.id].classList.toggle('active',d.id===id);els[d.id].classList.toggle('pinned',d.id===selected);els[d.id].setAttribute('aria-pressed',String(d.id===selected));links.querySelector('[data-id="'+d.id+'"]').classList.toggle('hot',d.id===id||!!id&&related[id].includes(d.id));}
+  if(n&&displayed!==id){$('lrm-kind').textContent=n.kind;$('lrm-title').textContent=n.title;$('lrm-desc').textContent=n.desc;$('lrm-items').replaceChildren();for(const t of n.items){const li=document.createElement('li');li.textContent=t;$('lrm-items').append(li);}more.hidden=false;more.href=n.url;if(n.url.startsWith('https:')){more.target='_blank';more.rel='noopener';}else{more.removeAttribute('target');more.removeAttribute('rel');}displayed=id;panel.scrollTop=0;}
+}
+stage.addEventListener('pointerenter',()=>clearTimeout(leaveTimer));
+stage.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!selected){clearTimeout(hoverTimer);hoverTimer=0;leaveTimer=setTimeout(()=>{if(!selected)reset();},350);}});
+panel.addEventListener('pointerenter',()=>{clearTimeout(hoverTimer);hoverTimer=0;clearTimeout(leaveTimer);});
+center.addEventListener('click',()=>{if(open)reset();});
+stage.addEventListener('click',e=>{if(open&&!e.target.closest('.lrm-node,.lrm-center,.lrm-panel'))reset();});
+stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const focus=els[selected||preview];const wasInPanel=panel.contains(document.activeElement)||document.activeElement===center;reset();if(wasInPanel&&focus)focus.focus({preventScroll:true});}});
+render();stage.hidden=false;$('lrm-note').hidden=false;
+})();
+</script>
 </body>
 </html>
 
