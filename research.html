@@ -71,13 +71,45 @@
 @keyframes lrm-panel-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){#research .lrm *,#research .lrm *::before,#research .lrm *::after{transition:none!important;animation:none!important}}
 @media print{#research .lrm,#research .lrm-note{display:none!important}}
+
+/* Refined research-map appearance; the existing hit areas and selection logic stay fixed. */
+#research .lrm-intro{margin:0 0 1rem}
+#research .lrm-intro h2{max-width:none;font-size:clamp(1.95rem,3.8vw,3.35rem);line-height:1.04;margin:.2rem 0 .4rem}
+#research .lrm-intro p:last-child{max-width:none;font-size:clamp(.94rem,1.35vw,1.06rem);line-height:1.48}
+#research .lrm{background:radial-gradient(ellipse at 50% 46%,#2b5144 0%,#1d3e35 36%,#112e29 78%);border:1px solid #37594c;box-shadow:inset 0 1px 0 #dce9cd12}
+#research .lrm-canvas{min-height:clamp(465px,44vw,545px)}
+#research .lrm-lines ellipse{stroke:#8bb7a0;opacity:.34}
+#research .lrm-lines line{opacity:.57}
+#research .lrm-lines line.hot{opacity:1}
+#research .lrm-center{background:radial-gradient(circle at 34% 26%,#eff3e5,#dce8d7 70%,#cbdcc9);border-color:#b4ceba;box-shadow:0 0 0 6px #b5d3b20c,0 0 0 13px #b5d3b207,0 9px 30px #071a1633,inset 0 1px 1px #ffffff80}
+#research .lrm-orb{background:radial-gradient(circle at 32% 24%,#41685a,#284d42 64%,#1d4037);border-color:#86b39e;box-shadow:0 5px 13px #071e1a36,inset 0 1px 0 #e1efda1c;pointer-events:none}
+#research .lrm-node.theme .lrm-orb{background:radial-gradient(circle at 32% 24%,#485f4e,#2b4b3e 64%,#203f34);border-color:#c1b087}
+#research .lrm-node svg{filter:drop-shadow(0 1px 2px #0e29254d)}
+#research .lrm-node.active .lrm-orb{background:radial-gradient(circle at 32% 24%,#638e72,#3d705b 72%);box-shadow:0 0 0 4px #e2d5a41a,0 0 26px #d4d69b50}
+#research .lrm-node.pinned .lrm-orb{box-shadow:0 0 0 3px #f0d7a14d,0 0 26px #d4d69b50}
+#research .lrm-label{letter-spacing:.005em;text-shadow:0 1px 3px #102e26}
+#research .lrm-panel{background:linear-gradient(145deg,#24473d,#16372f);box-shadow:0 10px 24px #081e1926}
+#research .lrm-node:nth-of-type(3n+1){--lrm-drift-x:2px;--lrm-drift-y:-2px;--lrm-drift-delay:.12s}
+#research .lrm-node:nth-of-type(3n+2){--lrm-drift-x:-2px;--lrm-drift-y:2px;--lrm-drift-delay:.3s}
+#research .lrm-node:nth-of-type(3n){--lrm-drift-x:1.5px;--lrm-drift-y:2.5px;--lrm-drift-delay:0s}
+@keyframes lrm-idle-drift{
+  0%,100%{translate:0 0}
+  27%{translate:var(--lrm-drift-x,2px) var(--lrm-drift-y,-2px)}
+  68%{translate:calc(var(--lrm-drift-x,2px) * -1) calc(var(--lrm-drift-y,-2px) * -1)}
+}
+@media (prefers-reduced-motion:no-preference){
+  #research .lrm.is-in-view:not(.is-open) .lrm-orb{animation:lrm-idle-drift 4.45s ease-in-out var(--lrm-drift-delay,0s) 1 both}
+  #research .lrm:focus-within .lrm-orb,#research .lrm-node:hover .lrm-orb{animation:none!important;translate:0 0}
+}
+@media(max-width:960px){#research .lrm-canvas{min-height:0}}
+@media(max-width:420px){#research .lrm-intro{margin-bottom:.8rem}#research .lrm-intro h2{font-size:clamp(1.85rem,7.4vw,2.2rem)}}
 </style>
 </head><body id="top" class="standalone"><a class="skip" href="#main">Skip to content</a><div class="nav-band"><header class="mast wrap"><a class="brand" href="./"><img class="brand-mark" src="pouya-mark.webp" alt="" width="41" height="41">Pouya Hosseini</a><button class="button standalone-toggle" type="button" aria-controls="standalone-menu" aria-expanded="false" hidden>Menu</button><nav id="standalone-menu" class="site-nav standalone-nav" aria-label="Main navigation"><a href="./">Home</a><a href="research.html" aria-current="page">Research</a><a href="publications.html">Publications</a><a href="projects.html">Projects</a><a href="music.html">Music</a><a href="cv.html">CV</a><a href="about.html">About</a></nav></header></div><main id="main" tabindex="-1"><header class="wrap standalone-heading"><p class="eyebrow">Personal website</p><h1>Research</h1></header><section id="research" class="section wrap" aria-labelledby="research-title">
 
     <div class="lrm-intro">
       <p class="eyebrow">Research profile</p>
       <h2 id="research-title">Spectroelectrochemistry, Surface Science &amp; Catalysis</h2>
-      <p>Exploring the molecular and material origins of electrochemical reactivity. I combine electrochemistry, X-ray photoelectron spectroscopy (XPS) and infrared spectroelectrochemistry to investigate active species, reaction mechanisms and material transformations.</p>
+      <p>Combining electrochemistry, XPS and infrared spectroscopy to uncover active species, reaction mechanisms and material transformations.</p>
     </div>
     <div class="lrm" id="living-research-map" role="region" aria-label="Interactive research map" hidden>
       <div class="lrm-canvas">
@@ -179,6 +211,13 @@ center.addEventListener('click',()=>{if(open)reset();});
 stage.addEventListener('click',e=>{if(open&&!e.target.closest('.lrm-node,.lrm-center,.lrm-panel'))reset();});
 stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const focus=els[selected||preview];const wasInPanel=panel.contains(document.activeElement)||document.activeElement===center;reset();if(wasInPanel&&focus)focus.focus({preventScroll:true});}});
 render();stage.hidden=false;$('lrm-note').hidden=false;
+/* One gentle drift cycle on entering the viewport; no perpetual movement or moving hit areas. */
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)stage.classList.toggle('is-in-view',entry.isIntersecting);
+  },{threshold:0.18});
+  observer.observe(stage);
+}else{stage.classList.add('is-in-view');}
 })();
 </script>
 </body></html>
